@@ -34,7 +34,7 @@ async function call(path, body) {
 async function register() { try { save.token = (await call('/api/profile', { name: save.name, house: save.house })).token; keep(); } catch {} }
 
 function splash() {
-  show(`${banners()}<h1>Congkak Kudrat</h1><h3>Rise of the Four Houses</h3>${casper('wink', 150)}
+  show(`${banners()}<h1>Mini-Congkak Horror</h1><h3>Our bloodz is the same!</h3>${casper('wink', 150)}
   <button data-a="go">${save.name ? 'Enter the Council' : 'Begin'}</button><div class="row"><button class="alt" data-a="story">Story</button><button class="alt" data-a="sound">Sound: ${save.sound ? 'on' : 'off'}</button></div>`,
   { go: () => save.name ? home() : story(), story, sound: () => { save.sound = !save.sound; keep(); splash(); } });
 }
