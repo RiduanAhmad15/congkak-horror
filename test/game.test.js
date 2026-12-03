@@ -1,0 +1,15 @@
+import test from 'node:test'; import assert from 'node:assert';
+import * as E from '../public/engine.js';
+test('setup', () => { const s = E.newGame('a'); assert.deepEqual(s.board, [5,5,5,5,5,0,5,5,5,5,5,0]); assert(s.magic[0] < 5 && s.magic[1] > 5); });
+test('extra turn', () => { const { state, ev } = E.move(E.newGame('a'), 0); assert(ev.again); assert.equal(state.turn, 0); });
+test('capture', () => { const s = E.newGame('a'); s.magic = [4, 10]; s.board = [1,0,5,5,5,0,5,5,5,4,5,0]; const r = E.move(s, 0); assert.equal(r.ev.capture, 5); assert.equal(r.state.board[5], 5); });
+test('empty magic gives 2', () => { const s = E.newGame('a'); s.magic = [1, 10]; s.board = [1,0,5,5,5,0,5,5,5,0,5,0]; assert.equal(E.move(s, 0).ev.bonus, 2); });
+test('magic bonus capped', () => { const s = E.newGame('a'); s.magic = [1, 10]; s.board = [1,9,5,5,5,0,5,5,5,5,5,0]; const { ev } = E.move(s, 0); assert.equal(ev.capture, 10); assert.equal(ev.bonus, 6); });
+test('500 matches finish and replay identically', () => {
+  let max = 0, wins = 0;
+  for (let g = 0; g < 500; g++) { const daily = g % 2 === 1, r = E.rng('x' + g), moves = []; let s = E.newGame('m' + g, daily);
+    while (!s.over) { const l = E.legal(s), m = l[Math.floor(r() * l.length)]; moves.push(m); s = E.runAI(E.move(s, m).state); assert(moves.length < 300); }
+    assert.deepEqual(E.replay('m' + g, daily, moves).board, s.board); max = Math.max(max, s.turns); wins += s.board[5] > s.board[11]; }
+  console.log('max turns', max, 'random-player wins', wins);
+});
+test('forged and names', () => { assert.throws(() => E.replay('a', false, [0])); assert.throws(() => E.replay('a', false, [7])); assert(E.checkName('a').error); assert(E.checkName('b4b1').error); assert.equal(E.checkName(' Riduan ').name, 'Riduan'); });
