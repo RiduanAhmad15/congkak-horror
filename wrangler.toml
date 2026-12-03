@@ -1,0 +1,16 @@
+name = "congkak-horror"
+main = "worker/index.js"
+compatibility_date = "2026-06-01"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+
+[triggers]
+crons = ["5 16 1 * *"]   # 00:05 on the 2nd, MYT/SGT
+
+# Shared leaderboard: run `npx wrangler d1 create congkak`, paste the id, uncomment.
+# [[d1_databases]]
+# binding = "DB"
+# database_name = "congkak"
+# database_id = "PASTE-ID-HERE"
