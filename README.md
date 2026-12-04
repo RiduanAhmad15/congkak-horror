@@ -1,6 +1,6 @@
 # Mini-Congkak Horror
 
-*Our bloodz is the same!* — **v2.2.0 Snowy Story Edition**
+*Our bloodz is the same!* — **v2.3.0 Snowy Story Edition**
 
 A lightweight, spooky browser version of Congkak, the traditional Malay seed-sowing game. Developed by MohdRiduan. Inspired by multiple historical stories; a fictional creation. Apologies for any resemblance.
 
@@ -21,7 +21,8 @@ Four short animated chapters: the **Long Snow** falls on Kudrat; a stable boy be
 
 ## Features
 
-- **Congkak Guide** tab: the real history of congkak, how this mini game is played, the four Houses’ stories and Princess Aisha
+- **Story mode**: the snowy story plus the guide (real history of congkak, how to play, the four Houses and Princess Aisha) in one place
+- Simple start screen: a big **Play** button, Story mode, and corner icons for the Trophy cabinet and sound
 - Beat Casper Kuda and he runs away, then your House’s score page appears; lose and he says “Boooo!”
 
 - Storyline intro with narration, and Boy Casper Kuda, an original mascot with six expressions

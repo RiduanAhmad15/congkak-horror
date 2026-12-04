@@ -1,6 +1,6 @@
 // Shared rules: used by the browser AND by the server to replay matches.
 export const HOLES = 5, SEEDS = 7, STORE = [5, 11];
-export const VERSION = '2.2.0';
+export const VERSION = '2.3.0';
 // Seasons are calendar months and weeks start on Monday, both in SGT/MYT.
 const sgt = d => new Date(d.getTime() + 8 * 36e5);
 export const seasonOf = (d = new Date()) => sgt(d).toISOString().slice(0, 7);

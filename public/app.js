@@ -7,7 +7,7 @@ const H = { tuah:['Tuah','#0f7c80','#ffe08a','🗡️','The Steadfast'], jebat:[
   lekir:['Lekir','#13704a','#ffd9a8','⚡','The Loyal Companion'], lekiu:['Lekiu','#5b3f99','#eef0ff','🌙','The Clever Adventurers'] };
 const SKINS = [['','Carved Wood',0],['batik','Batik Gold',1],['marble','Moonlit Marble',5],['spirit','Spirit Wood',10]];
 const app = document.getElementById('app');
-let save = { history: [], wins: 0, best: 0, matches: 0, skin: '', sound: true, haptics: true, dailies: [] };
+let save = { history: [], wins: 0, best: 0, matches: 0, skin: '', sound: true, dailies: [] };
 try { Object.assign(save, JSON.parse(localStorage.ck || '{}')); } catch {}
 const keep = () => { try { localStorage.ck = JSON.stringify(save); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -43,24 +43,6 @@ function unlock() {
 ['pointerdown', 'touchend', 'click'].forEach(e => addEventListener(e, unlock, true));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ac) ac.resume().catch(() => {}); });
 
-// Vibration: Android uses navigator.vibrate. iPhone Safari has no vibrate API, but on iOS 18+ toggling a
-// hidden switch control plays the system haptic, which works best right after a tap.
-const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-let hapticEl;
-function buzz(pattern = 15) {
-  if (!save.haptics) return;
-  if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch {} return; }
-  if (!IOS) return;
-  if (!hapticEl) {
-    hapticEl = document.createElement('label'); hapticEl.setAttribute('aria-hidden', 'true');
-    hapticEl.innerHTML = '<input type="checkbox" switch tabindex="-1">';
-    hapticEl.style.cssText = 'position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';
-    document.body.append(hapticEl);
-  }
-  const n = Array.isArray(pattern) ? Math.ceil(pattern.length / 2) : 1;
-  for (let k = 0; k < n; k++) setTimeout(() => hapticEl.click(), k * 140);
-}
-
 function tone(f, d = .18, type = 'sine', at = 0) {
   if (!save.sound) return;
   const ac = audio(); if (!ac) return;
@@ -85,30 +67,37 @@ async function register() { try { save.token = (await call('/api/profile', { nam
 
 function splash() {
   hush();
-  show(`${banners()}<h1>Mini-Congkak Horror</h1><h3>Our bloodz is the same!</h3><p class="edition">❄️ Snowy Story Edition ❄️</p>${casper('wink', 140)}
-  <button data-a="go">${save.name ? 'Enter the Council' : 'Begin'}</button>
-  <div class="row"><button class="alt" data-a="story">Story</button><button class="alt" data-a="guide">📚 Congkak Guide</button><button class="alt" data-a="win">🏆 Winners</button><button class="alt" data-a="sound">Sound: ${save.sound ? 'on' : 'off'}</button><button class="alt" data-a="vib">Vibration: ${save.haptics ? 'on' : 'off'}</button></div>`,
-  { go: () => save.name && save.gender ? home() : story(), story: () => story(), guide: () => guide(), win: () => winners(), sound: () => { save.sound = !save.sound; keep(); if (save.sound) { audio(); chime(); } splash(); }, vib: () => { save.haptics = !save.haptics; keep(); buzz(30); splash(); } });
+  const back = save.name && save.gender;
+  show(`<div class="corners"><button class="icon" data-a="win" aria-label="Trophy cabinet" title="Trophy cabinet">🏆</button>
+    <button class="icon" data-a="sound" aria-label="Sound ${save.sound ? 'on' : 'off'}" title="Sound ${save.sound ? 'on' : 'off'}">${save.sound ? '🔊' : '🔇'}</button></div>
+  ${banners()}<h1>Mini-Congkak Horror</h1><h3>Our bloodz is the same!</h3><p class="edition">❄️ Snowy Story Edition ❄️</p>${casper('wink', 140)}
+  <button class="play" data-a="go"><span class="tri">▶</span> Play</button>
+  ${back ? `<p class="welcome">Welcome back, ${save.gender === 'f' ? 'Kakak' : 'Abang'} ${esc(save.name)} of House ${H[save.house][0]}</p>` : ''}
+  <button class="alt" data-a="story">📖 Story mode</button>`,
+  { go: () => back ? home() : houses(), story: () => storyMode(), win: () => winners(), sound: () => { save.sound = !save.sound; keep(); if (save.sound) { audio(); chime(); } else hush(); splash(); } });
 }
 
+const MODE_TABS = [['story', '📖 Story'], ['history', '📜 History'], ['play', '🎮 How to play'], ['houses', '🏰 Houses'], ['aisha', '👑 Aisha']];
+const modeTabs = tab => `<h1 class="mode-title">📖 Story mode</h1><div class="row tabs">${MODE_TABS.map(([k, n]) => `<button class="${k === tab ? '' : 'alt'}" data-a="t" data-v="${k}">${n}</button>`).join('')}</div>`;
+const done = () => save.name && save.gender ? home() : houses();
+function storyMode(tab = 'story') { return tab === 'story' ? story() : guide(tab); }
 function story(page = 0) {
   const p = PAGES[page], last = page === PAGES.length - 1;
-  show(`<div class="story"><div class="scene-wrap">${p.scene(casper)}</div>
+  show(`${modeTabs('story')}<div class="story"><div class="scene-wrap">${p.scene(casper)}</div>
   <div class="story-text"><small>Chapter ${page + 1} of ${PAGES.length}</small><h2>${p.title}</h2><p>${p.text}</p></div></div>
   <div class="dotsnav">${PAGES.map((_, k) => `<i class="${k === page ? 'on' : ''}"></i>`).join('')}</div>
-  <div class="row">${page ? '<button class="alt" data-a="b">Back</button>' : ''}<button data-a="n">${last ? (save.name && save.gender ? 'To the council' : 'Choose your house') : 'Next'}</button><button class="alt" data-a="s">Skip</button></div>`,
-  { n: () => last ? (save.name && save.gender ? home() : houses()) : story(page + 1), b: () => story(page - 1), s: () => save.name && save.gender ? home() : houses() });
+  <div class="row">${page ? '<button class="alt" data-a="b">Back</button>' : ''}<button data-a="n">${last ? '▶ Play' : 'Next'}</button><button class="alt" data-a="s">${last ? 'Read the guide' : 'Skip'}</button></div>`,
+  { n: () => last ? done() : story(page + 1), b: () => story(page - 1), s: () => last ? guide('history') : done(), t: k => storyMode(k) });
   say(p.text.replace(/<[^>]+>/g, '')); page === 2 ? jingle() : drum();
 }
 function houses() {
   hush();
   show(`<h2>Choose your house</h2><div class="houses">${Object.entries(H).map(([k, h]) => `<button class="house" style="${style(k)}" data-a="p" data-v="${k}"><b>${h[3]}</b>House ${h[0]}<small>${h[4]}</small><small class="motto">“${HOUSES[k].motto}”</small></button>`).join('')}</div>
   <button class="alt" data-a="g">📚 Read the House stories</button>`,
-  { p: k => { save.house = k; nameEntry(); }, g: () => guide('houses') });
+  { p: k => { save.house = k; nameEntry(); }, g: () => storyMode('houses') });
 }
 function guide(tab = 'history') {
   hush();
-  const tabs = [['history', '📜 History'], ['play', '🎮 How to play'], ['houses', '🏰 Houses'], ['aisha', '👑 Aisha']];
   const body = {
     history: () => `<h2>The real story of congkak</h2>${HISTORY.map(([t, b]) => `<div class="card"><h3>${t}</h3><p>${b}</p></div>`).join('')}<p class="muted">Source: <a href="${HISTORY_SOURCE[1]}" target="_blank" rel="noopener">${HISTORY_SOURCE[0]}</a></p>`,
     play: () => `<h2>How to play Mini-Congkak</h2>${HOW_TO.map(([t, b]) => `<div class="card"><h3>${t}</h3><p>${b}</p></div>`).join('')}`,
@@ -116,9 +105,8 @@ function guide(tab = 'history') {
       <p class="motto">“${x.motto}”</p>${x.story.map(t => `<p>${t}</p>`).join('')}<p><b>Fictional strength:</b> ${x.strength}</p></div>`).join('')}`,
     aisha: () => `<h2>Princess Aisha and the Four Houses</h2><div class="row">${aisha(110)}</div>${AISHA_STORY.map(t => `<p class="card">${t}</p>`).join('')}`
   }[tab]();
-  show(`<h1>📚 Congkak Guide</h1><div class="row tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? '' : 'alt'}" data-a="t" data-v="${k}">${n}</button>`).join('')}</div>
-  <div class="guide">${body}</div><button data-a="h">${save.name ? 'Home' : 'Back'}</button>`,
-  { t: k => guide(k), h: save.name && save.gender ? home : splash });
+  show(`${modeTabs(tab)}<div class="guide">${body}</div><div class="row"><button class="play small" data-a="go"><span class="tri">▶</span> Play</button><button class="alt" data-a="h">${save.name && save.gender ? 'Home' : 'Back'}</button></div>`,
+  { t: k => storyMode(k), go: done, h: save.name && save.gender ? home : splash });
 }
 function nameEntry() {
   let g = save.gender || '';
@@ -136,10 +124,10 @@ function home() {
   hush(); const h = H[save.house];
   show(`${casper('happy')}<h2>${h[3]} ${save.gender === 'f' ? 'Kakak' : 'Abang'} ${esc(save.name)}</h2><p>House ${h[0]} • ${h[4]}</p><p id="mytitle"></p>
   <button data-a="play">⚔️ Quick match</button><button data-a="daily">📅 Daily challenge</button>
-  <div class="row"><button class="alt" data-a="win">🏆 Winners</button><button class="alt" data-a="lb">📜 Leaderboard</button><button class="alt" data-a="rec">🕯️ Recent scores</button></div>
-  <div class="row"><button class="alt" data-a="me">👤 Profile</button><button class="alt" data-a="h">Change house</button><button class="alt" data-a="st">📖 Story</button><button class="alt" data-a="gd">📚 Guide</button></div>
+  <div class="row"><button class="alt" data-a="win">🏆 Trophy cabinet</button><button class="alt" data-a="lb">📜 Leaderboard</button><button class="alt" data-a="rec">🕯️ Recent scores</button></div>
+  <div class="row"><button class="alt" data-a="me">👤 Profile</button><button class="alt" data-a="h">Change house</button><button class="alt" data-a="st">📖 Story mode</button></div>
   <p class="card">Tip: end your last seed in your rumah to play again. Scores are shared with every player.</p>`,
-  { play: () => match(false), daily: () => match(true), win: () => winners(), lb: () => board(), rec: recent, me: profile, h: houses, st: () => story(), gd: () => guide() });
+  { play: () => match(false), daily: () => match(true), win: () => winners(), lb: () => board(), rec: recent, me: profile, h: houses, st: () => storyMode() });
   const v = view;
   call('/api/me').then(d => { if (v === view && d.title) app.querySelector('#mytitle').innerHTML = `You are <em class="title">${d.title}</em> this month${d.champion ? ' — the Current Winner! 👑' : ''}`; }).catch(() => {});
 }
@@ -164,12 +152,12 @@ async function match(daily) {
     el.querySelectorAll('[data-i]').forEach(x => x.onclick = () => turn(+x.dataset.i));
   }
   async function turn(i) {
-    busy = true; const me = s.turn, { state, ev } = E.move(s, i); if (me === 0) { moves.push(i); buzz(12); }
+    busy = true; const me = s.turn, { state, ev } = E.move(s, i); if (me === 0) { moves.push(i); }
     disp = [...s.board]; disp[i] = 0; mood = 'happy'; msg = me ? 'The Spirit sows…' : 'Sowing…';
     for (const p of ev.path) { disp[p]++; hot = p; draw(); tone(300 + p * 35, .12, 'triangle'); sparks(el.querySelector(`[data-i="${p}"]`), 3); await wait(230); if (mine !== view) return; }
     s = state; disp = null; hot = -1;
-    if (ev.magic !== null) { chime(); mood = 'excited'; msg = `Princess Aisha casts ×${ev.mult}! +${ev.capture + ev.bonus} seeds`; cast(ev.mult); buzz(ev.mult === 3 ? [30, 40, 30, 40, 80] : [30, 40, 60]); }
-    else if (ev.capture) { drum(); buzz([25, 35, 25]); mood = me ? 'wow' : 'excited'; msg = `${me ? 'Spirit' : 'You'} captured ${ev.capture}! The snow melts a little.`; el.classList.add('thaw'); setTimeout(() => el.classList.remove('thaw'), 900); }
+    if (ev.magic !== null) { chime(); mood = 'excited'; msg = `Princess Aisha casts ×${ev.mult}! +${ev.capture + ev.bonus} seeds`; cast(ev.mult); }
+    else if (ev.capture) { drum(); mood = me ? 'wow' : 'excited'; msg = `${me ? 'Spirit' : 'You'} captured ${ev.capture}! The snow melts a little.`; el.classList.add('thaw'); setTimeout(() => el.classList.remove('thaw'), 900); }
     else if (ev.again) { mood = 'wink'; msg = me ? 'Spirit goes again.' : 'Rumah! Go again.'; }
     else msg = me ? 'Your turn.' : 'Spirit’s turn.';
     draw(); if (ev.magic !== null) sparks(el, 30);
@@ -201,11 +189,11 @@ async function result(s, m, moves, daily) {
   show(`${hero}<h1>${{ win: 'You are the winner!', loss: 'Boooo! Casper wins this time', draw: 'A draw!' }[res]}</h1>
   ${res === 'win' ? `<p>Casper Kuda runs away from you! House ${H[save.house][0]} cheers your name.</p>` : ''}
   <div class="card"><h2>${a} : ${b}</h2><p>Captured ${s.captured[0]} • Aisha’s magic hits ${s.hits[0]} • ${score} points this game</p><p id="best"></p><p id="note">Sending to the council…</p></div>
-  <div class="row"><button data-a="r">Play again</button><button class="alt" data-a="hs">🏰 House scores</button><button class="alt" data-a="w">🏆 Winners</button><button class="alt" data-a="h">Home</button></div>`,
+  <div class="row"><button data-a="r">Play again</button><button class="alt" data-a="hs">🏰 House scores</button><button class="alt" data-a="w">🏆 Trophy cabinet</button><button class="alt" data-a="h">Home</button></div>`,
   { r: () => match(daily), hs: () => board(save.house), w: () => winners(), h: home });
   const v = view, el = app.querySelector('#note');
-  if (res === 'win') { [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, 'triangle', k * .12)); say('Noooo! I am running away!'); buzz([40, 40, 40, 40, 120]); }
-  if (res === 'loss') { [220, 196, 175].forEach((f, k) => tone(f, .5, 'sawtooth', k * .25)); say('Boooo!'); buzz(200); }
+  if (res === 'win') { [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, 'triangle', k * .12)); say('Noooo! I am running away!'); }
+  if (res === 'loss') { [220, 196, 175].forEach((f, k) => tone(f, .5, 'sawtooth', k * .25)); say('Boooo!'); }
   const started = Date.now();
   let fin = null;
   if (!m.local) try { fin = await call('/api/match/finish', { id: m.id, moves }); note = 'Verified and saved to the shared scoreboard.'; } catch (e) { note = 'The council did not save this score: ' + e.message; }
@@ -228,7 +216,7 @@ async function board(filter = '', banner = '') {
   <div class="row"><button class="${filter ? 'alt' : ''}" data-a="f" data-v="">All</button>${Object.keys(H).map(k => `<button class="${filter === k ? '' : 'alt'}" data-a="f" data-v="${k}" aria-label="${H[k][0]}">${H[k][3]}</button>`).join('')}</div>
   <div class="card"><table><tr><th>#</th><th>Player</th><th>Top score</th></tr>${d.players.map((p, i) => `<tr class="${p.me ? 'mine' : ''}"><td>${i + 1}</td><td>${H[p.house][3]} ${honor(p)}</td><td>${p.points}</td></tr>`).join('') || '<tr><td colspan=3>No scores yet this month. Be the first!</td></tr>'}</table></div>
   ${d.archive.length ? `<div class="card"><h3>Past seasons</h3><table>${d.archive.map(x => `<tr><td>${x.season}</td><td>${H[x.house][0]}</td><td>${x.points}</td></tr>`).join('')}</table></div>` : ''}
-  <div class="row"><button data-a="w">🏆 Winners</button><button class="alt" data-a="h">Home</button></div>`, { f: board, w: () => winners(), h: save.name ? home : splash });
+  <div class="row"><button data-a="w">🏆 Trophy cabinet</button><button class="alt" data-a="h">Home</button></div>`, { f: board, w: () => winners(), h: save.name ? home : splash });
 }
 
 function podium(list) {
@@ -255,7 +243,7 @@ async function winners(tab = 'week') {
     all: ['All-time', () => periodCard('All-time', d.allTime)],
     past: ['Past weeks', () => d.pastWeeks.length ? d.pastWeeks.map(w => `<div class="card"><h3>${weekLabel(w.week)}</h3>${w.overall[0] ? `<p>👑 ${H[w.overall[0].house][3]} ${honor(w.overall[0])} — ${w.overall[0].points}</p>` : ''}
       <div class="house-wins">${Object.keys(H).map(h => `<div style="${style(h)}"><b>${H[h][3]} ${H[h][0]}</b><p>${w.houses[h][0] ? `${honor(w.houses[h][0])} <small>${w.houses[h][0].points}</small>` : '—'}</p></div>`).join('')}</div></div>`).join('') : '<p class="card">Past weekly winners will appear here after the first full week.</p>'] };
-  show(`<h1>🏆 Winners</h1>${champ}<div class="row tabs">${Object.entries(tabs).map(([k, [n]]) => `<button class="${k === tab ? '' : 'alt'}" data-a="t" data-v="${k}">${n}</button>`).join('')}</div>
+  show(`<h1>🏆 Trophy Cabinet</h1>${champ}<div class="row tabs">${Object.entries(tabs).map(([k, [n]]) => `<button class="${k === tab ? '' : 'alt'}" data-a="t" data-v="${k}">${n}</button>`).join('')}</div>
   ${tabs[tab][1]()}<p class="muted">Top 2 in each house this month are called Abang or Kakak. The top player overall is Abang Besar or Kakak Besar.</p>
   <div class="row"><button class="alt" data-a="rec">🕯️ Recent scores</button><button data-a="h">Home</button></div>`,
   { t: k => winners(k), rec: recent, h: save.name ? home : splash,
@@ -282,7 +270,7 @@ async function recent() {
   if (v !== view) return;
   show(`<h2>🕯️ Recent scores</h2><p class="muted">The latest matches from every player.</p>
   <div class="card"><table><tr><th>Player</th><th>Result</th><th>Pts</th><th>Date</th></tr>${d.matches.map(x => `<tr class="${x.me ? 'mine' : ''}"><td>${H[x.house][3]} ${honor(x)}</td><td>${{ win: 'Won', loss: 'Lost', draw: 'Draw' }[x.result]}${x.daily ? ' 📅' : ''}</td><td>${x.score}</td><td>${when(x.date)}</td></tr>`).join('') || '<tr><td colspan=4>No matches yet.</td></tr>'}</table></div>
-  <div class="row"><button class="alt" data-a="w">🏆 Winners</button><button data-a="h">Home</button></div>`, { w: () => winners(), h: save.name ? home : splash });
+  <div class="row"><button class="alt" data-a="w">🏆 Trophy cabinet</button><button data-a="h">Home</button></div>`, { w: () => winners(), h: save.name ? home : splash });
 }
 
 async function profile() {
