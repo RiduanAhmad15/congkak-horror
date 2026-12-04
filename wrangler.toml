@@ -1,6 +1,7 @@
 name = "congkak-horror"
 main = "worker/index.js"
 compatibility_date = "2026-06-01"
+account_id = "da4af401123c872fd6e9818ea1d53240"
 
 [assets]
 directory = "./public"

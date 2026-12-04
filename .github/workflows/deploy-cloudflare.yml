@@ -1,6 +1,6 @@
 name: Deploy to Cloudflare
 # Deploys the game Worker on every push to main (and on demand from the Actions tab).
-# Needs two repository secrets: CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID.
+# Needs one repository secret: CLOUDFLARE_API_TOKEN (the account ID is in wrangler.toml).
 on:
   push:
     branches: [main]
@@ -25,5 +25,4 @@ jobs:
         uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: deploy
