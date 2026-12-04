@@ -1,6 +1,6 @@
 // Shared rules: used by the browser AND by the server to replay matches.
-export const HOLES = 5, SEEDS = 3, STORE = [5, 11];
-export const VERSION = '2.1.0';
+export const HOLES = 5, SEEDS = 7, STORE = [5, 11];
+export const VERSION = '2.2.0';
 // Seasons are calendar months and weeks start on Monday, both in SGT/MYT.
 const sgt = d => new Date(d.getTime() + 8 * 36e5);
 export const seasonOf = (d = new Date()) => sgt(d).toISOString().slice(0, 7);
@@ -19,25 +19,32 @@ export function newGame(seed, daily = false) {
   const r = rng(seed);
   let row = Array(HOLES).fill(SEEDS);
   if (daily) { row = Array(HOLES).fill(1); for (let n = 0; n < HOLES * (SEEDS - 1); n++) row[Math.floor(r() * HOLES)]++; }
+  // Princess Aisha hides three bonus holes: one on each side plus one anywhere else.
+  // Two are doublers (x2) and one is a tripler (x3), in a random order.
   const magic = [Math.floor(r() * HOLES), 6 + Math.floor(r() * HOLES)];
-  return { board: [...row, 0, ...row, 0], magic, found: [false, false], turn: 0, over: false, captured: [0, 0], hits: [0, 0], turns: 0 };
+  const rest = [...pits(0), ...pits(1)].filter(i => !magic.includes(i));
+  magic.push(rest[Math.floor(r() * rest.length)]);
+  const mult = [2, 2, 2]; mult[Math.floor(r() * 3)] = 3;
+  return { board: [...row, 0, ...row, 0], magic, mult, found: magic.map(() => false), turn: 0, over: false, captured: [0, 0], hits: [0, 0], turns: 0 };
 }
 
 export const legal = s => s.over ? [] : pits(s.turn).filter(i => s.board[i] > 0);
 
 export function move(state, from) {
   if (!legal(state).includes(from)) throw new Error('illegal move');
-  const s = structuredClone(state), b = s.board, me = s.turn, ev = { path: [], capture: 0, bonus: 0, magic: null, again: false };
+  const s = structuredClone(state), b = s.board, me = s.turn, ev = { path: [], capture: 0, bonus: 0, magic: null, mult: 1, again: false };
   let n = b[from], i = from; b[from] = 0;
   while (n) { i = (i + 1) % 12; if (i === STORE[1 - me]) continue; b[i]++; n--; ev.path.push(i); }
   const wasEmpty = b[i] === 1, m = s.magic.indexOf(i);
   if (i === STORE[me]) ev.again = true;
   else if (i !== STORE[1 - me]) {
-    if (m >= 0) { s.found[m] = true; s.hits[me]++; ev.magic = i; }
+    const x = m >= 0 ? (s.mult?.[m] ?? 2) : 1;
+    if (m >= 0) { s.found[m] = true; s.hits[me]++; ev.magic = i; ev.mult = x; }
     if (wasEmpty && side(i) === me && b[10 - i] > 0) {
       ev.capture = b[10 - i] + b[i]; b[10 - i] = 0; b[i] = 0;
     } else if (m >= 0 && !wasEmpty) { ev.capture = b[i]; b[i] = 0; }
-    if (m >= 0) ev.bonus = (wasEmpty ? 2 : 0) + (ev.capture && (!wasEmpty || side(i) === me) ? Math.min(ev.capture, 6) : 0);
+    // A doubler adds the capture again (up to 6); a tripler adds it twice (up to 12).
+    if (m >= 0) ev.bonus = (wasEmpty ? x : 0) + (ev.capture && (!wasEmpty || side(i) === me) ? Math.min(ev.capture, 6) * (x - 1) : 0);
     b[STORE[me]] += ev.capture + ev.bonus; s.captured[me] += ev.capture;
   }
   s.turns++;

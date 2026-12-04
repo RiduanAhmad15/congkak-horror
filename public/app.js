@@ -1,8 +1,10 @@
 import * as E from './engine.js';
 import { casper } from './casper.js';
 import { PAGES } from './story.js';
-const H = { tuah:['Tuah','#0f7c80','#ffe08a','🗡️','Wisdom'], jebat:['Jebat','#a3213b','#fff','🔥','Courage'],
-  lekir:['Lekir','#13704a','#ffd9a8','⚡','Speed'], lekiu:['Lekiu','#5b3f99','#eef0ff','🌙','Calm'] };
+import { aisha } from './aisha.js';
+import { HOUSES, AISHA_STORY, HISTORY, HISTORY_SOURCE, HOW_TO } from './guide.js';
+const H = { tuah:['Tuah','#0f7c80','#ffe08a','🗡️','The Steadfast'], jebat:['Jebat','#a3213b','#fff','🔥','The Fearless'],
+  lekir:['Lekir','#13704a','#ffd9a8','⚡','The Loyal Companion'], lekiu:['Lekiu','#5b3f99','#eef0ff','🌙','The Clever Adventurers'] };
 const SKINS = [['','Carved Wood',0],['batik','Batik Gold',1],['marble','Moonlit Marble',5],['spirit','Spirit Wood',10]];
 const app = document.getElementById('app');
 let save = { history: [], wins: 0, best: 0, matches: 0, skin: '', sound: true, dailies: [] };
@@ -48,8 +50,8 @@ function splash() {
   hush();
   show(`${banners()}<h1>Mini-Congkak Horror</h1><h3>Our bloodz is the same!</h3><p class="edition">❄️ Snowy Story Edition ❄️</p>${casper('wink', 140)}
   <button data-a="go">${save.name ? 'Enter the Council' : 'Begin'}</button>
-  <div class="row"><button class="alt" data-a="story">Story</button><button class="alt" data-a="win">🏆 Winners</button><button class="alt" data-a="sound">Sound: ${save.sound ? 'on' : 'off'}</button></div>`,
-  { go: () => save.name && save.gender ? home() : story(), story: () => story(), win: () => winners(), sound: () => { save.sound = !save.sound; keep(); splash(); } });
+  <div class="row"><button class="alt" data-a="story">Story</button><button class="alt" data-a="guide">📚 Congkak Guide</button><button class="alt" data-a="win">🏆 Winners</button><button class="alt" data-a="sound">Sound: ${save.sound ? 'on' : 'off'}</button></div>`,
+  { go: () => save.name && save.gender ? home() : story(), story: () => story(), guide: () => guide(), win: () => winners(), sound: () => { save.sound = !save.sound; keep(); splash(); } });
 }
 
 function story(page = 0) {
@@ -63,8 +65,23 @@ function story(page = 0) {
 }
 function houses() {
   hush();
-  show(`<h2>Choose your house</h2><div class="houses">${Object.entries(H).map(([k, h]) => `<button class="house" style="${style(k)}" data-a="p" data-v="${k}"><b>${h[3]}</b>House ${h[0]}<small>${h[4]}</small></button>`).join('')}</div>`,
-  { p: k => { save.house = k; nameEntry(); } });
+  show(`<h2>Choose your house</h2><div class="houses">${Object.entries(H).map(([k, h]) => `<button class="house" style="${style(k)}" data-a="p" data-v="${k}"><b>${h[3]}</b>House ${h[0]}<small>${h[4]}</small><small class="motto">“${HOUSES[k].motto}”</small></button>`).join('')}</div>
+  <button class="alt" data-a="g">📚 Read the House stories</button>`,
+  { p: k => { save.house = k; nameEntry(); }, g: () => guide('houses') });
+}
+function guide(tab = 'history') {
+  hush();
+  const tabs = [['history', '📜 History'], ['play', '🎮 How to play'], ['houses', '🏰 Houses'], ['aisha', '👑 Aisha']];
+  const body = {
+    history: () => `<h2>The real story of congkak</h2>${HISTORY.map(([t, b]) => `<div class="card"><h3>${t}</h3><p>${b}</p></div>`).join('')}<p class="muted">Source: <a href="${HISTORY_SOURCE[1]}" target="_blank" rel="noopener">${HISTORY_SOURCE[0]}</a></p>`,
+    play: () => `<h2>How to play Mini-Congkak</h2>${HOW_TO.map(([t, b]) => `<div class="card"><h3>${t}</h3><p>${b}</p></div>`).join('')}`,
+    houses: () => `<h2>The Four Houses</h2>${Object.entries(HOUSES).map(([k, x]) => `<div class="card house-card" style="${style(k)}"><h3>${H[k][3]} House of ${H[k][0]} — ${x.title}</h3>
+      <p class="motto">“${x.motto}”</p>${x.story.map(t => `<p>${t}</p>`).join('')}<p><b>Fictional strength:</b> ${x.strength}</p></div>`).join('')}`,
+    aisha: () => `<h2>Princess Aisha and the Four Houses</h2><div class="row">${aisha(110)}</div>${AISHA_STORY.map(t => `<p class="card">${t}</p>`).join('')}`
+  }[tab]();
+  show(`<h1>📚 Congkak Guide</h1><div class="row tabs">${tabs.map(([k, n]) => `<button class="${k === tab ? '' : 'alt'}" data-a="t" data-v="${k}">${n}</button>`).join('')}</div>
+  <div class="guide">${body}</div><button data-a="h">${save.name ? 'Home' : 'Back'}</button>`,
+  { t: k => guide(k), h: save.name && save.gender ? home : splash });
 }
 function nameEntry() {
   let g = save.gender || '';
@@ -83,9 +100,9 @@ function home() {
   show(`${casper('happy')}<h2>${h[3]} ${save.gender === 'f' ? 'Kakak' : 'Abang'} ${esc(save.name)}</h2><p>House ${h[0]} • ${h[4]}</p><p id="mytitle"></p>
   <button data-a="play">⚔️ Quick match</button><button data-a="daily">📅 Daily challenge</button>
   <div class="row"><button class="alt" data-a="win">🏆 Winners</button><button class="alt" data-a="lb">📜 Leaderboard</button><button class="alt" data-a="rec">🕯️ Recent scores</button></div>
-  <div class="row"><button class="alt" data-a="me">👤 Profile</button><button class="alt" data-a="h">Change house</button><button class="alt" data-a="st">📖 Story</button></div>
+  <div class="row"><button class="alt" data-a="me">👤 Profile</button><button class="alt" data-a="h">Change house</button><button class="alt" data-a="st">📖 Story</button><button class="alt" data-a="gd">📚 Guide</button></div>
   <p class="card">Tip: end your last seed in your rumah to play again. Scores are shared with every player.</p>`,
-  { play: () => match(false), daily: () => match(true), win: () => winners(), lb: () => board(), rec: recent, me: profile, h: houses, st: () => story() });
+  { play: () => match(false), daily: () => match(true), win: () => winners(), lb: () => board(), rec: recent, me: profile, h: houses, st: () => story(), gd: () => guide() });
   const v = view;
   call('/api/me').then(d => { if (v === view && d.title) app.querySelector('#mytitle').innerHTML = `You are <em class="title">${d.title}</em> this month${d.champion ? ' — the Current Winner! 👑' : ''}`; }).catch(() => {});
 }
@@ -95,13 +112,13 @@ async function match(daily) {
   if (!save.token) await register();
   let m; try { m = await call('/api/match/start', { daily }); } catch { m = { seed: daily ? 'daily-' + new Date(Date.now() + 288e5).toISOString().slice(0, 10) : crypto.randomUUID(), local: true }; }
   if (v !== view) return;
-  let s = E.newGame(m.seed, daily), busy = true, mood = 'happy', msg = 'Shuffling the magic double holes…', hot = -1, roll = [], disp = null;
+  let s = E.newGame(m.seed, daily), busy = true, mood = 'happy', msg = 'Princess Aisha is hiding her magic…', hot = -1, roll = [], disp = null;
   const moves = [];
   show(`<div class="board ${save.skin}" id="bd"></div>${m.local ? '<p class="warn">Offline: this match will be saved on this device only.</p>' : ''}<button class="alt" data-a="q">Leave match</button>`, { q: home });
   const mine = view, el = app.querySelector('#bd');
   function draw() {
     const b = disp || s.board;
-    const pit = (i, row) => `<button class="pit ${!busy && s.turn === 0 && E.side(i) === 0 && b[i] ? 'can' : ''} ${s.magic.some((x, k) => x === i && s.found[k]) ? 'magic' : ''} ${hot === i ? 'hot' : ''} ${roll.includes(i) ? 'roll' : ''}" style="grid-column:${E.side(i) ? 3 : 1};grid-row:${row}" data-i="${i}" aria-label="${E.side(i) ? 'Spirit' : 'Your'} hole, ${b[i]} seeds" ${busy || s.turn || E.side(i) || !b[i] ? 'disabled' : ''}><span>${b[i]}</span><div class="dots">${'<i></i>'.repeat(Math.min(b[i], 10))}</div></button>`;
+    const pit = (i, row) => `<button class="pit ${!busy && s.turn === 0 && E.side(i) === 0 && b[i] ? 'can' : ''} ${s.magic.some((x, k) => x === i && s.found[k]) ? 'magic' : ''}" data-x="×${s.mult[s.magic.indexOf(i)] || 2} ${hot === i ? 'hot' : ''} ${roll.includes(i) ? 'roll' : ''}" style="grid-column:${E.side(i) ? 3 : 1};grid-row:${row}" data-i="${i}" aria-label="${E.side(i) ? 'Spirit' : 'Your'} hole, ${b[i]} seeds" ${busy || s.turn || E.side(i) || !b[i] ? 'disabled' : ''}><span>${b[i]}</span><div class="dots">${'<i></i>'.repeat(Math.min(b[i], 10))}</div></button>`;
     // Clockwise: your holes (left) run upward into your rumah at the top.
     el.innerHTML = `<div class="pit store ${hot === 5 ? 'hot' : ''}" style="grid-row:1">${b[5]}<small>Your rumah</small></div>
     ${[0,1,2,3,4].map(k => pit(k, 6 - k) + pit(6 + k, 2 + k)).join('')}
@@ -114,7 +131,7 @@ async function match(daily) {
     disp = [...s.board]; disp[i] = 0; mood = 'happy'; msg = me ? 'The Spirit sows…' : 'Sowing…';
     for (const p of ev.path) { disp[p]++; hot = p; draw(); tone(300 + p * 35, .12, 'triangle'); sparks(el.querySelector(`[data-i="${p}"]`), 3); await wait(230); if (mine !== view) return; }
     s = state; disp = null; hot = -1;
-    if (ev.magic !== null) { chime(); mood = 'excited'; msg = `Magic double hole! +${ev.capture + ev.bonus} seeds`; }
+    if (ev.magic !== null) { chime(); mood = 'excited'; msg = `Princess Aisha casts ×${ev.mult}! +${ev.capture + ev.bonus} seeds`; cast(ev.mult); }
     else if (ev.capture) { drum(); mood = me ? 'wow' : 'excited'; msg = `${me ? 'Spirit' : 'You'} captured ${ev.capture}! The snow melts a little.`; el.classList.add('thaw'); setTimeout(() => el.classList.remove('thaw'), 900); }
     else if (ev.again) { mood = 'wink'; msg = me ? 'Spirit goes again.' : 'Rumah! Go again.'; }
     else msg = me ? 'Your turn.' : 'Spirit’s turn.';
@@ -124,9 +141,15 @@ async function match(daily) {
     if (s.turn === 1) return turn(E.aiMove(s));
     busy = false; draw();
   }
+  function cast(x) { // Princess Aisha pops up over the board casting her doubler or tripler
+    const d = document.createElement('div'); d.className = 'cast'; d.innerHTML = aisha(110, x) + `<b>×${x}</b>`;
+    el.append(d); setTimeout(() => d.remove(), 1900);
+    if (x === 3) [784, 988, 1175].forEach((f, k) => tone(f, .4, 'sine', .5 + k * .12));
+  }
   draw();
-  for (let k = 0; k < 16; k++) { roll = [Math.floor(Math.random() * 5), 6 + Math.floor(Math.random() * 5)]; draw(); tone(500 + k * 30, .08, 'square'); await wait(70 + k * 9); if (mine !== view) return; }
-  roll = []; msg = 'Hidden! One double hole on each side.'; draw(); await wait(1300); if (mine !== view) return;
+  const rnd = () => { const a = [...E.pits(0), ...E.pits(1)].sort(() => Math.random() - .5); return a.slice(0, 3); };
+  for (let k = 0; k < 16; k++) { roll = rnd(); draw(); tone(500 + k * 30, .08, 'square'); await wait(70 + k * 9); if (mine !== view) return; }
+  roll = []; msg = 'Princess Aisha hid two ×2 doublers and one ×3 tripler!'; draw(); await wait(1600); if (mine !== view) return;
   msg = 'LET THE FIGHT BEGIN!'; mood = 'excited'; drum(); say('Let the fight begin!'); draw(); await wait(1500); if (mine !== view) return;
   busy = false; mood = 'happy'; msg = 'Your turn. Tap a glowing hole.'; draw();
 }
@@ -136,23 +159,31 @@ async function result(s, m, moves, daily) {
   const repeat = daily && save.dailies.includes(m.seed); let score = repeat ? 0 : E.points(s), note = 'Saved on this device only.';
   save.matches++; save.wins += res === 'win'; save.best = Math.max(save.best, score); if (daily) save.dailies = [...save.dailies, m.seed].slice(-40);
   save.history = [{ date: new Date().toISOString(), opponent: 'Council Spirit', result: res, captured: s.captured[0], magic_hits: s.hits[0], score }, ...save.history].slice(0, 20); keep();
-  show(`${casper(res === 'win' ? 'excited' : res === 'loss' ? 'shy' : 'wink', 150)}<h1>${{ win: 'Victory!', loss: 'So close!', draw: 'A draw!' }[res]}</h1>
-  <div class="card"><h2>${a} : ${b}</h2><p>Captured ${s.captured[0]} • Magic hits ${s.hits[0]} • ${score} house points</p><p id="note">Sending to the council…</p></div>
-  <div class="row"><button data-a="r">Play again</button><button class="alt" data-a="w">🏆 Winners</button><button class="alt" data-a="lb">Leaderboard</button><button class="alt" data-a="h">Home</button></div>`,
-  { r: () => match(daily), w: () => winners(), lb: () => board(), h: home });
-  const el = app.querySelector('#note');
+  const hero = res === 'win' ? `<div class="runaway">${casper('wow', 140)}</div>`
+    : res === 'loss' ? `<div class="boo-wrap"><div class="boo">Boooo!</div>${casper('wink', 150)}</div>` : casper('wink', 150);
+  show(`${hero}<h1>${{ win: 'You are the winner!', loss: 'Boooo! Casper wins this time', draw: 'A draw!' }[res]}</h1>
+  ${res === 'win' ? `<p>Casper Kuda runs away from you! House ${H[save.house][0]} cheers your name.</p>` : ''}
+  <div class="card"><h2>${a} : ${b}</h2><p>Captured ${s.captured[0]} • Aisha’s magic hits ${s.hits[0]} • ${score} house points</p><p id="note">Sending to the council…</p></div>
+  <div class="row"><button data-a="r">Play again</button><button class="alt" data-a="hs">🏰 House scores</button><button class="alt" data-a="w">🏆 Winners</button><button class="alt" data-a="h">Home</button></div>`,
+  { r: () => match(daily), hs: () => board(save.house), w: () => winners(), h: home });
+  const v = view, el = app.querySelector('#note');
+  if (res === 'win') { [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, 'triangle', k * .12)); say('Noooo! I am running away!'); }
+  if (res === 'loss') { [220, 196, 175].forEach((f, k) => tone(f, .5, 'sawtooth', k * .25)); say('Boooo!'); }
+  const started = Date.now();
   if (!m.local) try { await call('/api/match/finish', { id: m.id, moves }); note = 'Verified and saved to the shared scoreboard.'; } catch (e) { note = 'The council did not save this score: ' + e.message; }
-  el.textContent = note;
+  if (v !== view) return; el.textContent = note;
+  // Winners see their House's score page once Casper has fled.
+  if (res === 'win') { await wait(Math.max(0, 3800 - (Date.now() - started))); if (v === view) board(save.house, `🎉 Victory! Your ${score} points went to House ${H[save.house][0]}.`); }
 }
 
 const offline = `${casper('shy', 90)}<p class="card">The council can't be reached right now, so shared scores can't load. Check your connection and try again.</p>`;
 
-async function board(filter = '') {
+async function board(filter = '', banner = '') {
   show(`${casper('thinking')}<p>Reading the scrolls…</p>`); const v = view;
   let d; try { d = await call('/api/leaderboard?house=' + filter); } catch { if (v === view) show(offline + '<button data-a="h">Home</button>', { h: home }); return; }
   if (v !== view) return;
   const total = d.houses.reduce((t, x) => t + x.points, 0) || 1;
-  show(`<div class="row">${casper('wink', 70)}<h2>House rivalry — ${monthLabel(d.season)}</h2></div>
+  show(`${banner ? `<p class="card win-banner">${banner}</p>` : ''}<div class="row">${casper('wink', 70)}<h2>House rivalry — ${monthLabel(d.season)}</h2></div>
   <div class="meter">${d.houses.map(x => `<i style="${style(x.house)};width:${x.points / total * 100}%"></i>`).join('')}</div>
   <div class="card"><table>${Object.keys(H).map(k => [k, d.houses.find(x => x.house === k)?.points || 0]).sort((a, b) => b[1] - a[1]).map(([k, p]) => `<tr><td>${H[k][3]} ${H[k][0]}</td><td>${p}</td></tr>`).join('')}</table></div>
   <div class="row"><button class="${filter ? 'alt' : ''}" data-a="f" data-v="">All</button>${Object.keys(H).map(k => `<button class="${filter === k ? '' : 'alt'}" data-a="f" data-v="${k}" aria-label="${H[k][0]}">${H[k][3]}</button>`).join('')}</div>

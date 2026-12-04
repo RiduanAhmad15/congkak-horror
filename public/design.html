@@ -3,7 +3,7 @@
 <h1>Style guide</h1><h2>Boy Casper Kuda</h2><div class="houses" id="c"></div>
 <h2>Colours</h2><div class="houses" id="s"></div>
 <h2>Typography</h2><div class="card"><h1>Fredoka 600: titles</h1><h3>Fredoka 500: buttons</h3><p>Nunito 400: body text and tips</p></div><button>Primary</button><button class="alt">Secondary</button>
-<a href="/" style="color:var(--gold)">Open the game</a></main><footer>v2.1.0 • Developed by MohdRiduan – Inspired by multiple historical stories; a fictional creation. Apologies for any resemblance.</footer>
+<a href="/" style="color:var(--gold)">Open the game</a></main><footer>v2.2.0 • Developed by MohdRiduan – Inspired by multiple historical stories; a fictional creation. Apologies for any resemblance.</footer>
 <script type="module">import{casper,MOODS}from'./casper.js';
 c.innerHTML=MOODS.map(m=>`<div class="card">${casper(m,100)}<p>${m}</p></div>`).join('');
 s.innerHTML=Object.entries({'Deep teal':'#0d4f56','Night':'#07282f','Royal gold':'#f2c14e','Crimson':'#b8324a','Moonlight':'#d8ecff','Ink':'#12343b','Tuah':'#0f7c80','Jebat':'#a3213b','Lekir':'#13704a','Lekiu':'#5b3f99'}).map(([n,h])=>`<div class="swatch" style="--c:${h};color:${['#f2c14e','#d8ecff'].includes(h)?'#12343b':'#fff'}">${n}<br>${h}</div>`).join('');</script></body></html>

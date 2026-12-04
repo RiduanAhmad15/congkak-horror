@@ -26,7 +26,7 @@ input{width:100%;padding:13px;border-radius:14px;border:3px solid var(--gold);fo
 .board.batik{--wood:#b98222;--woodd:#6d430c}.board.marble{--wood:#8ea3c4;--woodd:#3d4d70;--pit:#222c48}.board.spirit{--wood:#2f7f68;--woodd:#12382f;--pit:#0b241e}
 .pit{position:relative;border-radius:50%;width:64px;height:64px;justify-self:center;background:var(--pit);border:3px solid var(--ink);box-shadow:inset 0 7px 10px #000b;color:#fff;font:600 1.4rem Fredoka,sans-serif;padding:0;display:grid;place-items:center}
 .pit:disabled{cursor:default}.pit.can{border-color:var(--gold);box-shadow:inset 0 7px 10px #000b,0 0 12px var(--gold)}
-.pit.magic{background:radial-gradient(#9d6bff,var(--pit));animation:glow 1.2s infinite alternate}.pit.magic::after{content:"✨×2";position:absolute;top:-8px;right:-10px;font-size:.75rem}
+.pit.magic{background:radial-gradient(#9d6bff,var(--pit));animation:glow 1.2s infinite alternate}.pit.magic::after{content:"👑" attr(data-x);position:absolute;top:-10px;right:-14px;font-size:.72rem;background:#fff;color:var(--crimson);border-radius:8px;padding:0 4px;box-shadow:0 2px 6px #0004}
 .pit.hot{transform:scale(1.14);background:#b57a1c}.pit.roll{background:#8b5cf6;box-shadow:0 0 22px 6px #c4a5ff}
 @keyframes glow{to{box-shadow:0 0 20px 6px #b794ff}}
 .store{grid-column:1/4;width:100%;height:76px;border-radius:40px;display:flex;justify-content:center;align-items:center;gap:12px;font-size:1.9rem}.store small{font-size:.8rem}
@@ -79,3 +79,24 @@ tr.mine,li.mine{background:#f2c14e22}
 .champion .frame img{width:100%;height:100%;object-fit:cover}
 .champion .label{background:var(--gold);color:var(--ink);font:600 .95rem Fredoka,sans-serif;letter-spacing:2px;padding:4px 14px;border-radius:999px;border:2px solid var(--ink)}
 .champion h2{font-size:1.5rem}.champion small{opacity:.75}
+
+/* v2.2 Princess Aisha, Casper's escape and the guide */
+.board{position:relative}
+.cast{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:5;pointer-events:none;animation:castIn 1.9s ease forwards}
+.cast b{font:600 3rem Fredoka,sans-serif;color:var(--gold);text-shadow:0 3px 0 var(--ink),0 0 18px #fff}
+.cast .aisha{filter:drop-shadow(0 0 14px #f2c14e)}
+.aisha .sparkle{animation:twinkle .5s ease-in-out infinite alternate}
+@keyframes twinkle{to{opacity:.3;transform:translateY(-2px)}}
+@keyframes castIn{0%{opacity:0;transform:scale(.4) rotate(-10deg)}20%{opacity:1;transform:scale(1.1)}35%{transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:translateY(-30px)}}
+.runaway{width:100%;overflow:hidden;display:flex;justify-content:center;height:180px}
+.runaway .casper{animation:flee 3.4s ease-in .3s forwards}
+@keyframes flee{0%{transform:none}10%{transform:translateY(-14px) scaleX(-1)}20%{transform:translateX(10px) scaleX(-1) rotate(6deg)}30%{transform:translateX(-6px) scaleX(-1) rotate(-6deg)}100%{transform:translateX(120vw) scaleX(-1) rotate(12deg);opacity:.2}}
+.boo-wrap{position:relative;display:flex;flex-direction:column;align-items:center}
+.boo{background:#fff;color:var(--crimson);font:600 1.8rem Fredoka,sans-serif;padding:8px 18px;border-radius:20px;border:3px solid var(--ink);position:relative;animation:booPop .6s cubic-bezier(.3,1.8,.5,1) both}
+.boo::after{content:"";position:absolute;bottom:-12px;left:50%;margin-left:-8px;border:8px solid transparent;border-top-color:var(--ink)}
+@keyframes booPop{from{transform:scale(0) rotate(-12deg)}}
+.motto{font-style:italic;color:var(--gold);font-weight:700}
+.house small.motto{font-size:.72rem;color:inherit;opacity:.9;font-family:Nunito}
+.house-card{border-left:8px solid var(--c);text-align:left}.house-card h3{color:var(--gold)}
+.guide{width:100%;text-align:left}.guide h2{text-align:center}.guide .card p{line-height:1.6}
+.win-banner{border-color:var(--gold);font-weight:700;font-size:1.05rem}

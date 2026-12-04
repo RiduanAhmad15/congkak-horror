@@ -1,6 +1,6 @@
 # Mini-Congkak Horror
 
-*Our bloodz is the same!* — **v2.1.0 Snowy Story Edition**
+*Our bloodz is the same!* — **v2.2.0 Snowy Story Edition**
 
 A lightweight, spooky browser version of Congkak, the traditional Malay seed-sowing game. Developed by MohdRiduan. Inspired by multiple historical stories; a fictional creation. Apologies for any resemblance.
 
@@ -12,14 +12,17 @@ Four short animated chapters: the **Long Snow** falls on Kudrat; a stable boy be
 
 ## How to play
 
-- The board has **5 small holes on each side** and one *rumah* (store) per player, with 3 seeds in each hole.
+- The board has **5 small holes on each side** and one *rumah* (store) per player, with 7 seeds in each hole.
 - Pick one of your holes and sow its seeds one at a time around the board, skipping the Council Spirit's rumah.
 - End in your own rumah and you play again.
 - End in an empty hole on your side and you capture the seeds in the hole opposite.
-- Each side hides one **magic double hole** that gives bonus seeds when someone lands on it.
+- Princess Aisha hides **two doublers (×2) and one tripler (×3)** on the board each match; landing on one gives bonus seeds.
 - The game ends when one side has no seeds left. More seeds in your rumah wins.
 
 ## Features
+
+- **Congkak Guide** tab: the real history of congkak, how this mini game is played, the four Houses’ stories and Princess Aisha
+- Beat Casper Kuda and he runs away, then your House’s score page appears; lose and he says “Boooo!”
 
 - Storyline intro with narration, and Boy Casper Kuda, an original mascot with six expressions
 - Four houses to join, and a display name with no sign-up
