@@ -48,5 +48,6 @@ export const HOW_TO = [
   ['⚔️ Capture', 'If your last seed lands in an <b>empty hole on your side</b>, you capture it plus all the seeds in Casper’s hole opposite.'],
   ['👑 Princess Aisha’s magic', 'Aisha hides <b>two doublers (×2) and one tripler (×3)</b> in every match. Land your last seed on one and she casts her compass: you win bonus seeds, and a full hole there is scooped into your rumah too. Once found, the hole glows so everyone can see it.'],
   ['🏁 Game over', 'When one side has no seeds left, everyone banks what is still on their side. Most seeds in the rumah wins! Beat Casper and he runs away. Lose and he’ll say “Boooo!”'],
-  ['🏆 House points', 'Your score is the seeds in your rumah, plus 20 if you win. Points go to your House on the shared leaderboard.']
+  ['🏆 Top score', 'Each game scores the seeds in your rumah, plus 20 if you win. The leaderboard keeps only your <b>best single game</b> for each name, not a total: beat your own top score and it updates. Your House’s total adds up every member’s top score.'],
+  ['📳 Sound and vibration', 'Use the Sound and Vibration buttons on the start screen. On iPhone, tap once to wake the sound; vibration needs iOS 18 or later with System Haptics switched on in Settings.']
 ];

@@ -34,7 +34,7 @@ Four short animated chapters: the **Long Snow** falls on Kudrat; a stable boy be
 
 All scores are stored centrally in a Cloudflare D1 database (`congkak`), so every player on every device sees the same boards. The server replays every match to check the score before saving it.
 
-- **Leaderboard:** this month's house rivalry and top players, filterable by house.
+- **Leaderboard:** each name's **best single game** this month (not a total; a higher score replaces the old one), with house totals that add up members' best games.
 - **Winners tab:** this week, this month and all-time winners — overall and for each house — plus past weekly winners.
 - **Recent scores:** the latest matches from all players.
 - **Titles (this month):** the top 2 of each house are called **Abang** or **Kakak**; the top player overall is **Abang Besar** or **Kakak Besar** and is shown as the **Current Winner**, who can add a photo to the winner card.

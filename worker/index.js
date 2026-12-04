@@ -4,12 +4,13 @@ const GENDERS = ['m', 'f'];
 const PHOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
 const json = (d, status = 200) => Response.json(d, { status, headers: { 'cache-control': 'no-store' } });
 
-// Ranked players for one period. `where` filters matches; house rankings use the house the match was played for.
+// Ranked players for one period: each name's single best game (not a total). If a name beats its
+// own top score, the new one counts. SQLite takes id, house and time from the row that holds MAX().
 async function top(db, where, params, limit = 3, house = null) {
-  const q = `SELECT p.id, p.name, p.gender, ${house ? 'm.house' : 'p.house'} house, SUM(m.score) points, COUNT(*) games
+  const q = `SELECT p.id, p.name, p.gender, ${house ? 'm.house' : 'p.house'} house, MAX(m.score) points, m.finished_at at, COUNT(*) games
     FROM matches m JOIN players p ON p.id = m.player_id
     WHERE m.status = 'done' ${where ? 'AND ' + where : ''} ${house ? 'AND m.house = ?' : ''}
-    GROUP BY p.id HAVING points > 0 ORDER BY points DESC, MAX(m.finished_at) ASC LIMIT ?`;
+    GROUP BY lower(p.name) HAVING points > 0 ORDER BY points DESC, at ASC LIMIT ?`;
   return (await db.prepare(q).bind(...params, ...(house ? [house] : []), limit).all()).results;
 }
 async function period(db, where, params, n = 3) {
@@ -26,7 +27,10 @@ async function titles(db) {
   if (champ) map[champ.id] = champ.gender === 'f' ? 'Kakak Besar' : 'Abang Besar';
   return { map, champ };
 }
-const pub = (rows, t, me) => rows.map(({ id, ...r }) => ({ ...r, title: t.map[id] || '', me: !!me && me.id === id }));
+// House totals add up each member's best game in the period.
+const HOUSE_SUM = `SELECT house, SUM(best) points FROM (SELECT m.house house, MAX(m.score) best FROM matches m JOIN players p ON p.id = m.player_id
+  WHERE m.season = ? AND m.status = 'done' GROUP BY m.house, lower(p.name)) GROUP BY house ORDER BY points DESC`;
+const pub = (rows, t, me) => rows.map(({ id, at, ...r }) => ({ ...r, title: t.map[id] || '', me: !!me && me.id === id }));
 const pubPeriod = (p, t, me) => ({ overall: pub(p.overall, t, me), houses: Object.fromEntries(HOUSES.map(h => [h, pub(p.houses[h], t, me)])) });
 
 async function api(req, env, path) {
@@ -54,7 +58,7 @@ async function api(req, env, path) {
 
   if (path === '/api/leaderboard') {
     const s = seasonOf(), house = url.searchParams.get('house'), t = await titles(db);
-    const houses = (await db.prepare("SELECT house, SUM(score) points FROM matches WHERE season = ? AND status = 'done' GROUP BY house ORDER BY points DESC").bind(s).all()).results;
+    const houses = (await db.prepare(HOUSE_SUM).bind(s).all()).results;
     const players = await top(db, 'm.season = ?', [s], 20, HOUSES.includes(house) ? house : null);
     const archive = (await db.prepare('SELECT season, house, points FROM season_archive ORDER BY season DESC, points DESC LIMIT 24').all()).results;
     return json({ season: s, houses, players: pub(players, t, me), archive });
@@ -119,12 +123,13 @@ async function api(req, env, path) {
     let s; try { s = replay(m.seed, !!m.daily, body.moves); } catch (e) { return json({ error: e.message }, 400); }
     // The daily layout is repeatable, so only the first finish per day scores.
     const repeat = m.daily && await db.prepare("SELECT 1 FROM matches WHERE player_id = ? AND seed = ? AND status = 'done'").bind(me.id, m.seed).first();
+    const before = (await db.prepare("SELECT MAX(m.score) best FROM matches m JOIN players p ON p.id = m.player_id WHERE lower(p.name) = lower(?) AND m.season = ? AND m.status = 'done'").bind(me.name, seasonOf()).first())?.best || 0;
     const score = repeat ? 0 : points(s), result = s.board[5] > s.board[11] ? 'win' : s.board[5] < s.board[11] ? 'loss' : 'draw';
     const claim = await db.prepare("UPDATE matches SET status = 'done', result = ?, score = ?, captured = ?, magic_hits = ?, finished_at = ?, season = ?, week = ? WHERE id = ? AND status = 'open'")
       .bind(result, score, s.captured[0], s.hits[0], now, seasonOf(), weekOf(), m.id).run();
     if (!claim.meta.changes) return json({ error: 'already scored' }, 409);
     await db.prepare('UPDATE players SET matches = matches + 1, wins = wins + ?, best_score = MAX(best_score, ?), last_active = ? WHERE id = ?').bind(+(result === 'win'), score, now, me.id).run();
-    return json({ score, result });
+    return json({ score, result, best: Math.max(before, score), newBest: score > before });
   }
   return json({ error: 'not found' }, 404);
 }
@@ -140,6 +145,6 @@ export default {
     if (!env.DB) return;
     const prev = seasonOf(new Date(Date.now() - 2 * 864e5));
     if (prev === seasonOf()) return;
-    await env.DB.prepare("INSERT OR IGNORE INTO season_archive SELECT season, house, SUM(score), ? FROM matches WHERE season = ? AND status = 'done' GROUP BY season, house").bind(new Date().toISOString(), prev).run();
+    await env.DB.prepare("INSERT OR IGNORE INTO season_archive SELECT ?, house, points, ? FROM (" + HOUSE_SUM + ")").bind(prev, new Date().toISOString(), prev).run();
   }
 };

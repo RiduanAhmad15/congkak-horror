@@ -7,7 +7,7 @@ const H = { tuah:['Tuah','#0f7c80','#ffe08a','🗡️','The Steadfast'], jebat:[
   lekir:['Lekir','#13704a','#ffd9a8','⚡','The Loyal Companion'], lekiu:['Lekiu','#5b3f99','#eef0ff','🌙','The Clever Adventurers'] };
 const SKINS = [['','Carved Wood',0],['batik','Batik Gold',1],['marble','Moonlit Marble',5],['spirit','Spirit Wood',10]];
 const app = document.getElementById('app');
-let save = { history: [], wins: 0, best: 0, matches: 0, skin: '', sound: true, dailies: [] };
+let save = { history: [], wins: 0, best: 0, matches: 0, skin: '', sound: true, haptics: true, dailies: [] };
 try { Object.assign(save, JSON.parse(localStorage.ck || '{}')); } catch {}
 const keep = () => { try { localStorage.ck = JSON.stringify(save); } catch {} };
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -24,10 +24,47 @@ function show(html, binds = {}) { view++; app.innerHTML = html; for (const [k, f
 // Snow falls behind every screen in this edition.
 document.body.insertAdjacentHTML('afterbegin', `<div class="snow" aria-hidden="true">${Array.from({ length: 36 }, (_, k) => `<i style="left:${(k * 2.83) % 100}%;animation-delay:-${(k * 0.71) % 12}s;animation-duration:${9 + (k % 5) * 2}s;--s:${3 + (k % 4) * 2}px"></i>`).join('')}</div>`);
 
+// Sound: iPhone Safari only allows web audio after a tap, so the engine is created and "unlocked"
+// on the first touch. audioSession 'playback' (Safari 17+) lets sound play even with the silent switch on.
 let ac;
+try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+function audio() {
+  if (!ac) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ac = new C(); }
+  if (ac.state !== 'running') ac.resume().catch(() => {});
+  return ac;
+}
+let spoke = false;
+function unlock() {
+  const a = audio();
+  if (a) { const src = a.createBufferSource(); src.buffer = a.createBuffer(1, 1, 22050); src.connect(a.destination); src.start(0); }
+  if (!spoke && window.speechSynthesis) { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); spoke = true; }
+  if (a && a.state === 'running') ['pointerdown', 'touchend', 'click'].forEach(e => removeEventListener(e, unlock, true));
+}
+['pointerdown', 'touchend', 'click'].forEach(e => addEventListener(e, unlock, true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac) ac.resume().catch(() => {}); });
+
+// Vibration: Android uses navigator.vibrate. iPhone Safari has no vibrate API, but on iOS 18+ toggling a
+// hidden switch control plays the system haptic, which works best right after a tap.
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let hapticEl;
+function buzz(pattern = 15) {
+  if (!save.haptics) return;
+  if (navigator.vibrate) { try { navigator.vibrate(pattern); } catch {} return; }
+  if (!IOS) return;
+  if (!hapticEl) {
+    hapticEl = document.createElement('label'); hapticEl.setAttribute('aria-hidden', 'true');
+    hapticEl.innerHTML = '<input type="checkbox" switch tabindex="-1">';
+    hapticEl.style.cssText = 'position:fixed;left:-200px;top:0;opacity:0;pointer-events:none';
+    document.body.append(hapticEl);
+  }
+  const n = Array.isArray(pattern) ? Math.ceil(pattern.length / 2) : 1;
+  for (let k = 0; k < n; k++) setTimeout(() => hapticEl.click(), k * 140);
+}
+
 function tone(f, d = .18, type = 'sine', at = 0) {
   if (!save.sound) return;
-  ac ||= new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
+  const ac = audio(); if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + at;
   o.type = type; o.frequency.value = f; g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
   o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
 }
@@ -50,8 +87,8 @@ function splash() {
   hush();
   show(`${banners()}<h1>Mini-Congkak Horror</h1><h3>Our bloodz is the same!</h3><p class="edition">❄️ Snowy Story Edition ❄️</p>${casper('wink', 140)}
   <button data-a="go">${save.name ? 'Enter the Council' : 'Begin'}</button>
-  <div class="row"><button class="alt" data-a="story">Story</button><button class="alt" data-a="guide">📚 Congkak Guide</button><button class="alt" data-a="win">🏆 Winners</button><button class="alt" data-a="sound">Sound: ${save.sound ? 'on' : 'off'}</button></div>`,
-  { go: () => save.name && save.gender ? home() : story(), story: () => story(), guide: () => guide(), win: () => winners(), sound: () => { save.sound = !save.sound; keep(); splash(); } });
+  <div class="row"><button class="alt" data-a="story">Story</button><button class="alt" data-a="guide">📚 Congkak Guide</button><button class="alt" data-a="win">🏆 Winners</button><button class="alt" data-a="sound">Sound: ${save.sound ? 'on' : 'off'}</button><button class="alt" data-a="vib">Vibration: ${save.haptics ? 'on' : 'off'}</button></div>`,
+  { go: () => save.name && save.gender ? home() : story(), story: () => story(), guide: () => guide(), win: () => winners(), sound: () => { save.sound = !save.sound; keep(); if (save.sound) { audio(); chime(); } splash(); }, vib: () => { save.haptics = !save.haptics; keep(); buzz(30); splash(); } });
 }
 
 function story(page = 0) {
@@ -127,12 +164,12 @@ async function match(daily) {
     el.querySelectorAll('[data-i]').forEach(x => x.onclick = () => turn(+x.dataset.i));
   }
   async function turn(i) {
-    busy = true; const me = s.turn, { state, ev } = E.move(s, i); if (me === 0) moves.push(i);
+    busy = true; const me = s.turn, { state, ev } = E.move(s, i); if (me === 0) { moves.push(i); buzz(12); }
     disp = [...s.board]; disp[i] = 0; mood = 'happy'; msg = me ? 'The Spirit sows…' : 'Sowing…';
     for (const p of ev.path) { disp[p]++; hot = p; draw(); tone(300 + p * 35, .12, 'triangle'); sparks(el.querySelector(`[data-i="${p}"]`), 3); await wait(230); if (mine !== view) return; }
     s = state; disp = null; hot = -1;
-    if (ev.magic !== null) { chime(); mood = 'excited'; msg = `Princess Aisha casts ×${ev.mult}! +${ev.capture + ev.bonus} seeds`; cast(ev.mult); }
-    else if (ev.capture) { drum(); mood = me ? 'wow' : 'excited'; msg = `${me ? 'Spirit' : 'You'} captured ${ev.capture}! The snow melts a little.`; el.classList.add('thaw'); setTimeout(() => el.classList.remove('thaw'), 900); }
+    if (ev.magic !== null) { chime(); mood = 'excited'; msg = `Princess Aisha casts ×${ev.mult}! +${ev.capture + ev.bonus} seeds`; cast(ev.mult); buzz(ev.mult === 3 ? [30, 40, 30, 40, 80] : [30, 40, 60]); }
+    else if (ev.capture) { drum(); buzz([25, 35, 25]); mood = me ? 'wow' : 'excited'; msg = `${me ? 'Spirit' : 'You'} captured ${ev.capture}! The snow melts a little.`; el.classList.add('thaw'); setTimeout(() => el.classList.remove('thaw'), 900); }
     else if (ev.again) { mood = 'wink'; msg = me ? 'Spirit goes again.' : 'Rumah! Go again.'; }
     else msg = me ? 'Your turn.' : 'Spirit’s turn.';
     draw(); if (ev.magic !== null) sparks(el, 30);
@@ -163,17 +200,19 @@ async function result(s, m, moves, daily) {
     : res === 'loss' ? `<div class="boo-wrap"><div class="boo">Boooo!</div>${casper('wink', 150)}</div>` : casper('wink', 150);
   show(`${hero}<h1>${{ win: 'You are the winner!', loss: 'Boooo! Casper wins this time', draw: 'A draw!' }[res]}</h1>
   ${res === 'win' ? `<p>Casper Kuda runs away from you! House ${H[save.house][0]} cheers your name.</p>` : ''}
-  <div class="card"><h2>${a} : ${b}</h2><p>Captured ${s.captured[0]} • Aisha’s magic hits ${s.hits[0]} • ${score} house points</p><p id="note">Sending to the council…</p></div>
+  <div class="card"><h2>${a} : ${b}</h2><p>Captured ${s.captured[0]} • Aisha’s magic hits ${s.hits[0]} • ${score} points this game</p><p id="best"></p><p id="note">Sending to the council…</p></div>
   <div class="row"><button data-a="r">Play again</button><button class="alt" data-a="hs">🏰 House scores</button><button class="alt" data-a="w">🏆 Winners</button><button class="alt" data-a="h">Home</button></div>`,
   { r: () => match(daily), hs: () => board(save.house), w: () => winners(), h: home });
   const v = view, el = app.querySelector('#note');
-  if (res === 'win') { [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, 'triangle', k * .12)); say('Noooo! I am running away!'); }
-  if (res === 'loss') { [220, 196, 175].forEach((f, k) => tone(f, .5, 'sawtooth', k * .25)); say('Boooo!'); }
+  if (res === 'win') { [523, 659, 784, 1047].forEach((f, k) => tone(f, .35, 'triangle', k * .12)); say('Noooo! I am running away!'); buzz([40, 40, 40, 40, 120]); }
+  if (res === 'loss') { [220, 196, 175].forEach((f, k) => tone(f, .5, 'sawtooth', k * .25)); say('Boooo!'); buzz(200); }
   const started = Date.now();
-  if (!m.local) try { await call('/api/match/finish', { id: m.id, moves }); note = 'Verified and saved to the shared scoreboard.'; } catch (e) { note = 'The council did not save this score: ' + e.message; }
+  let fin = null;
+  if (!m.local) try { fin = await call('/api/match/finish', { id: m.id, moves }); note = 'Verified and saved to the shared scoreboard.'; } catch (e) { note = 'The council did not save this score: ' + e.message; }
   if (v !== view) return; el.textContent = note;
+  if (fin) app.querySelector('#best').innerHTML = fin.newBest ? `🌟 <b>New top score: ${fin.best}!</b> Your leaderboard score is updated.` : `Your top score this month stays at <b>${fin.best}</b>. Beat it to climb the leaderboard!`;
   // Winners see their House's score page once Casper has fled.
-  if (res === 'win') { await wait(Math.max(0, 3800 - (Date.now() - started))); if (v === view) board(save.house, `🎉 Victory! Your ${score} points went to House ${H[save.house][0]}.`); }
+  if (res === 'win') { await wait(Math.max(0, 3800 - (Date.now() - started))); if (v === view) board(save.house, fin?.newBest ? `🎉 Victory! New top score ${fin.best} for House ${H[save.house][0]}.` : `🎉 Victory! House ${H[save.house][0]} cheers you on. Your top score this month: ${fin?.best ?? score}.`); }
 }
 
 const offline = `${casper('shy', 90)}<p class="card">The council can't be reached right now, so shared scores can't load. Check your connection and try again.</p>`;
@@ -187,7 +226,7 @@ async function board(filter = '', banner = '') {
   <div class="meter">${d.houses.map(x => `<i style="${style(x.house)};width:${x.points / total * 100}%"></i>`).join('')}</div>
   <div class="card"><table>${Object.keys(H).map(k => [k, d.houses.find(x => x.house === k)?.points || 0]).sort((a, b) => b[1] - a[1]).map(([k, p]) => `<tr><td>${H[k][3]} ${H[k][0]}</td><td>${p}</td></tr>`).join('')}</table></div>
   <div class="row"><button class="${filter ? 'alt' : ''}" data-a="f" data-v="">All</button>${Object.keys(H).map(k => `<button class="${filter === k ? '' : 'alt'}" data-a="f" data-v="${k}" aria-label="${H[k][0]}">${H[k][3]}</button>`).join('')}</div>
-  <div class="card"><table><tr><th>#</th><th>Player</th><th>Points</th></tr>${d.players.map((p, i) => `<tr class="${p.me ? 'mine' : ''}"><td>${i + 1}</td><td>${H[p.house][3]} ${honor(p)}</td><td>${p.points}</td></tr>`).join('') || '<tr><td colspan=3>No scores yet this month. Be the first!</td></tr>'}</table></div>
+  <div class="card"><table><tr><th>#</th><th>Player</th><th>Top score</th></tr>${d.players.map((p, i) => `<tr class="${p.me ? 'mine' : ''}"><td>${i + 1}</td><td>${H[p.house][3]} ${honor(p)}</td><td>${p.points}</td></tr>`).join('') || '<tr><td colspan=3>No scores yet this month. Be the first!</td></tr>'}</table></div>
   ${d.archive.length ? `<div class="card"><h3>Past seasons</h3><table>${d.archive.map(x => `<tr><td>${x.season}</td><td>${H[x.house][0]}</td><td>${x.points}</td></tr>`).join('')}</table></div>` : ''}
   <div class="row"><button data-a="w">🏆 Winners</button><button class="alt" data-a="h">Home</button></div>`, { f: board, w: () => winners(), h: save.name ? home : splash });
 }
