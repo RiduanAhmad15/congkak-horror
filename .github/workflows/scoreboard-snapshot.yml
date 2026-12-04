@@ -14,8 +14,8 @@ jobs:
       - uses: actions/checkout@v4
       - name: Fetch winners
         run: |
-          curl -fsS "https://congkak-horror.ridbuildvalue.workers.dev/api/winners?nophoto=1" -o data/winners.json
-          curl -fsS "https://congkak-horror.ridbuildvalue.workers.dev/api/leaderboard" -o data/leaderboard.json
+          curl -fsS "https://mini-congkak.listedin.org/api/winners?nophoto=1" -o data/winners.json
+          curl -fsS "https://mini-congkak.listedin.org/api/leaderboard" -o data/leaderboard.json
       - name: Commit if changed
         run: |
           git config user.name "scoreboard-bot"

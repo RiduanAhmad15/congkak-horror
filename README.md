@@ -4,7 +4,7 @@
 
 A lightweight, spooky browser version of Congkak, the traditional Malay seed-sowing game. Developed by MohdRiduan. Inspired by multiple historical stories; a fictional creation. Apologies for any resemblance.
 
-**Play:** https://congkak-horror.ridbuildvalue.workers.dev/
+**Play:** https://mini-congkak.listedin.org/ (also https://congkak-horror.ridbuildvalue.workers.dev/)
 
 ## The story
 
