@@ -1,18 +1,18 @@
 # Mini-Congkak Horror
 
-*Our bloodz is the same!*
+*Our bloodz is the same!* — **v2.1.0 Snowy Story Edition**
 
-A lightweight, spooky browser version of Congkak, the traditional Malay seed-sowing game. Developed by Riduan.
+A lightweight, spooky browser version of Congkak, the traditional Malay seed-sowing game. Developed by MohdRiduan. Inspired by multiple historical stories; a fictional creation. Apologies for any resemblance.
 
 **Play:** https://congkak-horror.ridbuildvalue.workers.dev/
 
 ## The story
 
-Long ago, the High Council of Kudrat guarded the Seeds of Harmony. Four houses — Tuah, Jebat, Lekir and Lekiu — swore to protect them. The seeds have scattered across the spirit board, and only a worthy player can gather them again.
+Four short animated chapters: the **Long Snow** falls on Kudrat; a stable boy becomes **Boy Casper Kuda**, ghost keeper of the seeds; the *pahlawan* and *srikandi* of the four houses sail to **Tanah Belanda** to find **Puteri Aisha**, who went *merantau* to Negeri Belanda; and every match played melts a little more snow.
 
 ## How to play
 
-- The board has **5 small holes on each side** and one *rumah* (store) per player, with 5 seeds in each hole.
+- The board has **5 small holes on each side** and one *rumah* (store) per player, with 3 seeds in each hole.
 - Pick one of your holes and sow its seeds one at a time around the board, skipping the Council Spirit's rumah.
 - End in your own rumah and you play again.
 - End in an empty hole on your side and you capture the seeds in the hole opposite.
@@ -27,24 +27,25 @@ Long ago, the High Council of Kudrat guarded the Seeds of Harmony. Four houses �
 - House rivalry leaderboard, match history and unlockable board skins
 - Original sound effects generated in the browser, with a remembered sound on/off switch
 
-## Leaderboard storage
+## Shared scores and titles
 
-Scores are kept **in the player's own browser** (localStorage). The leaderboard only shows scores from that device; it is not a shared global ranking.
+All scores are stored centrally in a Cloudflare D1 database (`congkak`), so every player on every device sees the same boards. The server replays every match to check the score before saving it.
 
-The Worker already includes an API for a shared leaderboard on Cloudflare D1. To switch it on:
-
-1. `npx wrangler d1 create congkak`
-2. Paste the database id into `wrangler.toml` and uncomment the `[[d1_databases]]` block
-3. `npx wrangler d1 execute congkak --remote --file=schema.sql`
-4. Redeploy
+- **Leaderboard:** this month's house rivalry and top players, filterable by house.
+- **Winners tab:** this week, this month and all-time winners — overall and for each house — plus past weekly winners.
+- **Recent scores:** the latest matches from all players.
+- **Titles (this month):** the top 2 of each house are called **Abang** or **Kakak**; the top player overall is **Abang Besar** or **Kakak Besar** and is shown as the **Current Winner**, who can add a photo to the winner card.
+- **Repo snapshot:** `.github/workflows/scoreboard-snapshot.yml` copies the winners and leaderboard into `data/` once a day.
 
 ## Project layout
 
 | Path | What it is |
 |---|---|
 | `public/` | The game (HTML, CSS, JS), served as static assets |
-| `worker/index.js` | Cloudflare Worker: serves `public/` and the optional `/api/*` leaderboard |
-| `schema.sql` | D1 tables for the optional shared leaderboard |
+| `worker/index.js` | Cloudflare Worker: serves `public/` and the shared-score API (`/api/*`) |
+| `public/story.js` | Snowy Story Edition chapters and animated scenes |
+| `data/` | Daily snapshots of the winners and leaderboard |
+| `schema.sql` | D1 tables for the shared scoreboard |
 | `test/` | Rule tests (`npm test`) |
 | `wrangler.toml` | Cloudflare Worker config |
 | `index.html` (root) | Retirement notice for the old v1.0 game on GitHub Pages |

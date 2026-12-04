@@ -1,5 +1,6 @@
 import * as E from './engine.js';
 import { casper } from './casper.js';
+import { PAGES } from './story.js';
 const H = { tuah:['Tuah','#0f7c80','#ffe08a','🗡️','Wisdom'], jebat:['Jebat','#a3213b','#fff','🔥','Courage'],
   lekir:['Lekir','#13704a','#ffd9a8','⚡','Speed'], lekiu:['Lekiu','#5b3f99','#eef0ff','🌙','Calm'] };
 const SKINS = [['','Carved Wood',0],['batik','Batik Gold',1],['marble','Moonlit Marble',5],['spirit','Spirit Wood',10]];
@@ -7,12 +8,19 @@ const app = document.getElementById('app');
 let save = { history: [], wins: 0, best: 0, matches: 0, skin: '', sound: true, dailies: [] };
 try { Object.assign(save, JSON.parse(localStorage.ck || '{}')); } catch {}
 const keep = () => { try { localStorage.ck = JSON.stringify(save); } catch {} };
-const esc = s => String(s).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 const style = h => `--c:${H[h][1]};--t:${H[h][2]}`;
 const banners = () => `<div class="banners lit">${Object.keys(H).map(h => `<div class="banner" style="${style(h)}">${H[h][3]}</div>`).join('')}</div>`;
+const honor = p => `${p.title ? `<em class="title">${p.title}</em> ` : ''}${esc(p.name)}${p.me ? ' <small>(you)</small>' : ''}`;
+const when = iso => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+const weekLabel = w => 'Week of ' + new Date(w + 'T00:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const monthLabel = s => new Date(s + '-01T00:00:00Z').toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
 let view = 0;
 function show(html, binds = {}) { view++; app.innerHTML = html; for (const [k, f] of Object.entries(binds)) app.querySelectorAll(`[data-a="${k}"]`).forEach(el => el.onclick = () => f(el.dataset.v)); scrollTo(0, 0); }
+
+// Snow falls behind every screen in this edition.
+document.body.insertAdjacentHTML('afterbegin', `<div class="snow" aria-hidden="true">${Array.from({ length: 36 }, (_, k) => `<i style="left:${(k * 2.83) % 100}%;animation-delay:-${(k * 0.71) % 12}s;animation-duration:${9 + (k % 5) * 2}s;--s:${3 + (k % 4) * 2}px"></i>`).join('')}</div>`);
 
 let ac;
 function tone(f, d = .18, type = 'sine', at = 0) {
@@ -23,44 +31,63 @@ function tone(f, d = .18, type = 'sine', at = 0) {
 }
 const chime = () => [523, 587, 698, 784, 1047].forEach((f, k) => tone(f, .7, 'sine', k * .09));
 const drum = () => [0, .15, .3, .4].forEach(t => tone(110, .12, 'triangle', t));
+const jingle = () => [1319, 1568, 1319, 1760].forEach((f, k) => tone(f, .25, 'sine', k * .12));
 function say(text) { if (!save.sound || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.pitch = 1.35; u.rate = .95; speechSynthesis.speak(u); }
+const hush = () => window.speechSynthesis?.cancel();
 function sparks(el, n = 6) { if (!el) return; const r = el.getBoundingClientRect(); for (let k = 0; k < n; k++) { const p = document.createElement('i'); p.className = 'fly'; p.style.cssText = `left:${r.x + r.width / 2}px;top:${r.y + r.height / 2}px;--x:${Math.random() * 120 - 60}px;--y:${Math.random() * 120 - 80}px`; document.body.append(p); setTimeout(() => p.remove(), 1400); } }
 
-async function call(path, body) {
+async function call(path, body, retry = true) {
   const r = await fetch(path, { method: body ? 'POST' : 'GET', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + (save.token || '') }, body: body && JSON.stringify(body) });
+  if (r.status === 401 && retry && save.name && save.gender) { save.token = ''; await register(); if (save.token) return call(path, body, false); }
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || r.status);
   return r.json();
 }
-async function register() { try { save.token = (await call('/api/profile', { name: save.name, house: save.house })).token; keep(); } catch {} }
+async function register() { try { save.token = (await call('/api/profile', { name: save.name, house: save.house, gender: save.gender }, false)).token; keep(); } catch {} }
 
 function splash() {
-  show(`${banners()}<h1>Mini-Congkak Horror</h1><h3>Our bloodz is the same!</h3>${casper('wink', 150)}
-  <button data-a="go">${save.name ? 'Enter the Council' : 'Begin'}</button><div class="row"><button class="alt" data-a="story">Story</button><button class="alt" data-a="sound">Sound: ${save.sound ? 'on' : 'off'}</button></div>`,
-  { go: () => save.name ? home() : story(), story, sound: () => { save.sound = !save.sound; keep(); splash(); } });
+  hush();
+  show(`${banners()}<h1>Mini-Congkak Horror</h1><h3>Our bloodz is the same!</h3><p class="edition">❄️ Snowy Story Edition ❄️</p>${casper('wink', 140)}
+  <button data-a="go">${save.name ? 'Enter the Council' : 'Begin'}</button>
+  <div class="row"><button class="alt" data-a="story">Story</button><button class="alt" data-a="win">🏆 Winners</button><button class="alt" data-a="sound">Sound: ${save.sound ? 'on' : 'off'}</button></div>`,
+  { go: () => save.name && save.gender ? home() : story(), story: () => story(), win: () => winners(), sound: () => { save.sound = !save.sound; keep(); splash(); } });
 }
-function story() {
-  const text = 'Long ago, the High Council of Kudrat guarded the Seeds of Harmony. Four houses, Tuah, Jebat, Lekir, and Lekiu, each swore to protect them. But the seeds scattered across the spirit board, and only a worthy player can gather them again. Choose your house, whisper your name, and let the council decide your fate.';
-  show(`<h1>The Seeds of Kudrat</h1>${banners()}<div id="c">${casper('happy', 130)}</div><p class="card" style="line-height:1.7">${text}</p><button data-a="n">Choose your house</button>`, { n: houses });
-  say(text); const v = view; drum();
-  setTimeout(() => v === view && sparks(app.querySelector('#c'), 40), 2000);
-  setTimeout(() => { if (v === view) app.querySelector('#c').innerHTML = casper('shy', 130); }, 6000);
+
+function story(page = 0) {
+  const p = PAGES[page], last = page === PAGES.length - 1;
+  show(`<div class="story"><div class="scene-wrap">${p.scene(casper)}</div>
+  <div class="story-text"><small>Chapter ${page + 1} of ${PAGES.length}</small><h2>${p.title}</h2><p>${p.text}</p></div></div>
+  <div class="dotsnav">${PAGES.map((_, k) => `<i class="${k === page ? 'on' : ''}"></i>`).join('')}</div>
+  <div class="row">${page ? '<button class="alt" data-a="b">Back</button>' : ''}<button data-a="n">${last ? (save.name && save.gender ? 'To the council' : 'Choose your house') : 'Next'}</button><button class="alt" data-a="s">Skip</button></div>`,
+  { n: () => last ? (save.name && save.gender ? home() : houses()) : story(page + 1), b: () => story(page - 1), s: () => save.name && save.gender ? home() : houses() });
+  say(p.text.replace(/<[^>]+>/g, '')); page === 2 ? jingle() : drum();
 }
 function houses() {
-  speechSynthesis?.cancel();
+  hush();
   show(`<h2>Choose your house</h2><div class="houses">${Object.entries(H).map(([k, h]) => `<button class="house" style="${style(k)}" data-a="p" data-v="${k}"><b>${h[3]}</b>House ${h[0]}<small>${h[4]}</small></button>`).join('')}</div>`,
   { p: k => { save.house = k; nameEntry(); } });
 }
 function nameEntry() {
-  show(`${casper('happy')}<h2>Whisper your name</h2><input id="n" maxlength="16" aria-label="Display name" value="${esc(save.name || '')}"><p id="e" role="alert"></p><div class="row"><button class="alt" data-a="b">Back</button><button data-a="ok">Join House ${H[save.house][0]}</button></div>`,
-  { b: houses, ok: async () => { const c = E.checkName(app.querySelector('#n').value); if (c.error) return app.querySelector('#e').textContent = c.error; save.name = c.name; keep(); await register(); home(); } });
+  let g = save.gender || '';
+  const draw = () => show(`${casper('happy')}<h2>Whisper your name</h2><input id="n" maxlength="16" aria-label="Display name" value="${esc(save.name || '')}">
+  <p>Shall the council call you…</p><div class="row"><button class="${g === 'm' ? '' : 'alt'}" data-a="g" data-v="m" aria-pressed="${g === 'm'}">🧔 Abang (male)</button><button class="${g === 'f' ? '' : 'alt'}" data-a="g" data-v="f" aria-pressed="${g === 'f'}">🧕 Kakak (female)</button></div>
+  <p id="e" role="alert"></p><div class="row"><button class="alt" data-a="b">Back</button><button data-a="ok">Join House ${H[save.house][0]}</button></div>`,
+  { b: houses, g: v => { save.name = app.querySelector('#n').value; g = v; draw(); },
+    ok: async () => { const c = E.checkName(app.querySelector('#n').value); const e = app.querySelector('#e');
+      if (c.error) return e.textContent = c.error; if (!g) return e.textContent = 'Choose Abang or Kakak.';
+      save.name = c.name; save.gender = g; keep(); e.textContent = 'Joining…'; await register(); home(); } });
+  draw();
 }
 function home() {
-  const h = H[save.house];
-  show(`${casper('happy')}<h2>${h[3]} ${esc(save.name)}</h2><p>House ${h[0]} • ${h[4]}</p>
+  if (!save.house) return houses(); if (!save.name || !save.gender) return nameEntry();
+  hush(); const h = H[save.house];
+  show(`${casper('happy')}<h2>${h[3]} ${save.gender === 'f' ? 'Kakak' : 'Abang'} ${esc(save.name)}</h2><p>House ${h[0]} • ${h[4]}</p><p id="mytitle"></p>
   <button data-a="play">⚔️ Quick match</button><button data-a="daily">📅 Daily challenge</button>
-  <div class="row"><button class="alt" data-a="lb">🏆 Leaderboard</button><button class="alt" data-a="me">👤 Profile</button><button class="alt" data-a="h">Change house</button></div>
-  <p class="card">Tip: end your last seed in your rumah to play again.</p>`,
-  { play: () => match(false), daily: () => match(true), lb: () => board(), me: profile, h: houses });
+  <div class="row"><button class="alt" data-a="win">🏆 Winners</button><button class="alt" data-a="lb">📜 Leaderboard</button><button class="alt" data-a="rec">🕯️ Recent scores</button></div>
+  <div class="row"><button class="alt" data-a="me">👤 Profile</button><button class="alt" data-a="h">Change house</button><button class="alt" data-a="st">📖 Story</button></div>
+  <p class="card">Tip: end your last seed in your rumah to play again. Scores are shared with every player.</p>`,
+  { play: () => match(false), daily: () => match(true), win: () => winners(), lb: () => board(), rec: recent, me: profile, h: houses, st: () => story() });
+  const v = view;
+  call('/api/me').then(d => { if (v === view && d.title) app.querySelector('#mytitle').innerHTML = `You are <em class="title">${d.title}</em> this month${d.champion ? ' — the Current Winner! 👑' : ''}`; }).catch(() => {});
 }
 
 async function match(daily) {
@@ -70,7 +97,7 @@ async function match(daily) {
   if (v !== view) return;
   let s = E.newGame(m.seed, daily), busy = true, mood = 'happy', msg = 'Shuffling the magic double holes…', hot = -1, roll = [], disp = null;
   const moves = [];
-  show(`<div class="board ${save.skin}" id="bd"></div><button class="alt" data-a="q">Leave match</button>`, { q: home });
+  show(`<div class="board ${save.skin}" id="bd"></div>${m.local ? '<p class="warn">Offline: this match will be saved on this device only.</p>' : ''}<button class="alt" data-a="q">Leave match</button>`, { q: home });
   const mine = view, el = app.querySelector('#bd');
   function draw() {
     const b = disp || s.board;
@@ -88,7 +115,7 @@ async function match(daily) {
     for (const p of ev.path) { disp[p]++; hot = p; draw(); tone(300 + p * 35, .12, 'triangle'); sparks(el.querySelector(`[data-i="${p}"]`), 3); await wait(230); if (mine !== view) return; }
     s = state; disp = null; hot = -1;
     if (ev.magic !== null) { chime(); mood = 'excited'; msg = `Magic double hole! +${ev.capture + ev.bonus} seeds`; }
-    else if (ev.capture) { drum(); mood = me ? 'wow' : 'excited'; msg = `${me ? 'Spirit' : 'You'} captured ${ev.capture}!`; }
+    else if (ev.capture) { drum(); mood = me ? 'wow' : 'excited'; msg = `${me ? 'Spirit' : 'You'} captured ${ev.capture}! The snow melts a little.`; el.classList.add('thaw'); setTimeout(() => el.classList.remove('thaw'), 900); }
     else if (ev.again) { mood = 'wink'; msg = me ? 'Spirit goes again.' : 'Rumah! Go again.'; }
     else msg = me ? 'Your turn.' : 'Spirit’s turn.';
     draw(); if (ev.magic !== null) sparks(el, 30);
@@ -111,37 +138,91 @@ async function result(s, m, moves, daily) {
   save.history = [{ date: new Date().toISOString(), opponent: 'Council Spirit', result: res, captured: s.captured[0], magic_hits: s.hits[0], score }, ...save.history].slice(0, 20); keep();
   show(`${casper(res === 'win' ? 'excited' : res === 'loss' ? 'shy' : 'wink', 150)}<h1>${{ win: 'Victory!', loss: 'So close!', draw: 'A draw!' }[res]}</h1>
   <div class="card"><h2>${a} : ${b}</h2><p>Captured ${s.captured[0]} • Magic hits ${s.hits[0]} • ${score} house points</p><p id="note">Sending to the council…</p></div>
-  <div class="row"><button data-a="r">Play again</button><button class="alt" data-a="lb">Leaderboard</button><button class="alt" data-a="h">Home</button></div>`, { r: () => match(daily), lb: () => board(), h: home });
+  <div class="row"><button data-a="r">Play again</button><button class="alt" data-a="w">🏆 Winners</button><button class="alt" data-a="lb">Leaderboard</button><button class="alt" data-a="h">Home</button></div>`,
+  { r: () => match(daily), w: () => winners(), lb: () => board(), h: home });
   const el = app.querySelector('#note');
-  if (!m.local) try { await call('/api/match/finish', { id: m.id, moves }); note = 'Verified and saved by the council.'; } catch (e) { note = 'Server did not save this score: ' + e.message; }
+  if (!m.local) try { await call('/api/match/finish', { id: m.id, moves }); note = 'Verified and saved to the shared scoreboard.'; } catch (e) { note = 'The council did not save this score: ' + e.message; }
   el.textContent = note;
 }
 
+const offline = `${casper('shy', 90)}<p class="card">The council can't be reached right now, so shared scores can't load. Check your connection and try again.</p>`;
+
 async function board(filter = '') {
   show(`${casper('thinking')}<p>Reading the scrolls…</p>`); const v = view;
-  let d, local = false;
-  try { d = await call('/api/leaderboard?house=' + filter); } catch {
-    local = true; const pts = save.history.filter(x => x.date.slice(0, 7) === new Date().toISOString().slice(0, 7)).reduce((t, x) => t + x.score, 0);
-    d = { houses: [{ house: save.house, points: pts }], players: !filter || filter === save.house ? [{ name: save.name, house: save.house, points: pts }] : [], archive: [] };
-  }
+  let d; try { d = await call('/api/leaderboard?house=' + filter); } catch { if (v === view) show(offline + '<button data-a="h">Home</button>', { h: home }); return; }
   if (v !== view) return;
   const total = d.houses.reduce((t, x) => t + x.points, 0) || 1;
-  show(`<div class="row">${casper('wink', 70)}<h2>House rivalry</h2></div>${local ? '<p>Offline mode: only your scores on this device.</p>' : ''}
+  show(`<div class="row">${casper('wink', 70)}<h2>House rivalry — ${monthLabel(d.season)}</h2></div>
   <div class="meter">${d.houses.map(x => `<i style="${style(x.house)};width:${x.points / total * 100}%"></i>`).join('')}</div>
   <div class="card"><table>${Object.keys(H).map(k => [k, d.houses.find(x => x.house === k)?.points || 0]).sort((a, b) => b[1] - a[1]).map(([k, p]) => `<tr><td>${H[k][3]} ${H[k][0]}</td><td>${p}</td></tr>`).join('')}</table></div>
-  <div class="row"><button class="alt" data-a="f" data-v="">All</button>${Object.keys(H).map(k => `<button class="alt" data-a="f" data-v="${k}" aria-label="${H[k][0]}">${H[k][3]}</button>`).join('')}</div>
-  <div class="card"><table><tr><th>#</th><th>Player</th><th>Points</th></tr>${d.players.map((p, i) => `<tr><td>${i + 1}</td><td>${H[p.house][3]} ${esc(p.name)}</td><td>${p.points}</td></tr>`).join('') || '<tr><td colspan=3>No scores yet.</td></tr>'}</table></div>
+  <div class="row"><button class="${filter ? 'alt' : ''}" data-a="f" data-v="">All</button>${Object.keys(H).map(k => `<button class="${filter === k ? '' : 'alt'}" data-a="f" data-v="${k}" aria-label="${H[k][0]}">${H[k][3]}</button>`).join('')}</div>
+  <div class="card"><table><tr><th>#</th><th>Player</th><th>Points</th></tr>${d.players.map((p, i) => `<tr class="${p.me ? 'mine' : ''}"><td>${i + 1}</td><td>${H[p.house][3]} ${honor(p)}</td><td>${p.points}</td></tr>`).join('') || '<tr><td colspan=3>No scores yet this month. Be the first!</td></tr>'}</table></div>
   ${d.archive.length ? `<div class="card"><h3>Past seasons</h3><table>${d.archive.map(x => `<tr><td>${x.season}</td><td>${H[x.house][0]}</td><td>${x.points}</td></tr>`).join('')}</table></div>` : ''}
-  <button data-a="h">Home</button>`, { f: board, h: home });
+  <div class="row"><button data-a="w">🏆 Winners</button><button class="alt" data-a="h">Home</button></div>`, { f: board, w: () => winners(), h: save.name ? home : splash });
 }
+
+function podium(list) {
+  return list.length ? `<ol class="podium">${list.map((p, i) => `<li class="${p.me ? 'mine' : ''}"><span>${['🥇', '🥈', '🥉'][i]}</span>${H[p.house][3]} ${honor(p)}<b>${p.points}</b></li>`).join('')}</ol>` : '<p class="muted">No winner yet.</p>';
+}
+function periodCard(label, p) {
+  return `<div class="card"><h3>${label} — overall</h3>${podium(p.overall)}
+  <div class="house-wins">${Object.keys(H).map(h => `<div style="${style(h)}"><b>${H[h][3]} ${H[h][0]}</b>${p.houses[h].length ? p.houses[h].map((x, i) => `<p>${i + 1}. ${honor(x)} <small>${x.points}</small></p>`).join('') : '<p class="muted">—</p>'}</div>`).join('')}</div></div>`;
+}
+
+async function winners(tab = 'week') {
+  show(`${casper('thinking')}<p>Summoning the winners…</p>`); const v = view;
+  let d; try { d = await call('/api/winners'); } catch { if (v === view) show(offline + '<button data-a="h">Home</button>', { h: save.name ? home : splash }); return; }
+  if (v !== view) return;
+  const c = d.champion;
+  const champ = c ? `<div class="champion" id="champ"><div class="crown">👑</div><div class="frame">${c.photo ? `<img src="${c.photo}" alt="Photo of ${esc(c.name)}">` : casper('excited', 110)}</div>
+    <div class="label">CURRENT WINNER</div><h2>${honor({ ...c, me: false })}</h2><p>${H[c.house][3]} House ${H[c.house][0]} • ${c.points} points • ${monthLabel(d.season)}</p>
+    <small>Mini-Congkak Horror — Our bloodz is the same!</small></div>
+    ${c.me ? `<div class="card"><p>You're the Current Winner! Add a photo for your winner card, then take a screenshot to share.</p>
+      <input type="file" id="ph" accept="image/*" hidden><div class="row"><button data-a="up">📷 ${c.photo ? 'Change' : 'Add'} photo</button>${c.photo ? '<button class="alt" data-a="rm">Remove photo</button>' : ''}</div>
+      <p id="pe" role="alert"></p><small class="muted">Your photo is public while you hold the title.</small></div>` : ''}`
+    : `<div class="card">${casper('wink', 90)}<p>No Current Winner yet this month. Play a match and claim the crown!</p></div>`;
+  const tabs = { week: ['This week', () => periodCard(weekLabel(d.week), d.thisWeek)], month: ['This month', () => periodCard(monthLabel(d.season), d.thisMonth)],
+    all: ['All-time', () => periodCard('All-time', d.allTime)],
+    past: ['Past weeks', () => d.pastWeeks.length ? d.pastWeeks.map(w => `<div class="card"><h3>${weekLabel(w.week)}</h3>${w.overall[0] ? `<p>👑 ${H[w.overall[0].house][3]} ${honor(w.overall[0])} — ${w.overall[0].points}</p>` : ''}
+      <div class="house-wins">${Object.keys(H).map(h => `<div style="${style(h)}"><b>${H[h][3]} ${H[h][0]}</b><p>${w.houses[h][0] ? `${honor(w.houses[h][0])} <small>${w.houses[h][0].points}</small>` : '—'}</p></div>`).join('')}</div></div>`).join('') : '<p class="card">Past weekly winners will appear here after the first full week.</p>'] };
+  show(`<h1>🏆 Winners</h1>${champ}<div class="row tabs">${Object.entries(tabs).map(([k, [n]]) => `<button class="${k === tab ? '' : 'alt'}" data-a="t" data-v="${k}">${n}</button>`).join('')}</div>
+  ${tabs[tab][1]()}<p class="muted">Top 2 in each house this month are called Abang or Kakak. The top player overall is Abang Besar or Kakak Besar.</p>
+  <div class="row"><button class="alt" data-a="rec">🕯️ Recent scores</button><button data-a="h">Home</button></div>`,
+  { t: k => winners(k), rec: recent, h: save.name ? home : splash,
+    up: () => app.querySelector('#ph').click(), rm: async () => { try { await call('/api/photo', { photo: null }); winners(tab); } catch (e) { app.querySelector('#pe').textContent = e.message; } } });
+  if (c) setTimeout(() => sparks(app.querySelector('#champ'), 24), 300);
+  const ph = app.querySelector('#ph');
+  if (ph) ph.onchange = async () => {
+    const f = ph.files[0], pe = app.querySelector('#pe'); if (!f) return; pe.textContent = 'Uploading…';
+    try { await call('/api/photo', { photo: await shrink(f) }); winners(tab); } catch (e) { pe.textContent = 'Could not upload: ' + e.message; }
+  };
+}
+// Crop to a square and shrink to a small JPEG so it fits the shared scoreboard.
+function shrink(file) {
+  return new Promise((ok, bad) => { const img = new Image(); img.onload = () => {
+    const n = Math.min(img.width, img.height), c = document.createElement('canvas'); c.width = c.height = 320;
+    c.getContext('2d').drawImage(img, (img.width - n) / 2, (img.height - n) / 2, n, n, 0, 0, 320, 320); URL.revokeObjectURL(img.src);
+    let q = .85, out = c.toDataURL('image/jpeg', q); while (out.length > 190000 && q > .3) out = c.toDataURL('image/jpeg', q -= .15); ok(out);
+  }; img.onerror = () => bad(new Error('not an image')); img.src = URL.createObjectURL(file); });
+}
+
+async function recent() {
+  show(`${casper('thinking')}<p>Listening to the snow…</p>`); const v = view;
+  let d; try { d = await call('/api/recent'); } catch { if (v === view) show(offline + '<button data-a="h">Home</button>', { h: save.name ? home : splash }); return; }
+  if (v !== view) return;
+  show(`<h2>🕯️ Recent scores</h2><p class="muted">The latest matches from every player.</p>
+  <div class="card"><table><tr><th>Player</th><th>Result</th><th>Pts</th><th>Date</th></tr>${d.matches.map(x => `<tr class="${x.me ? 'mine' : ''}"><td>${H[x.house][3]} ${honor(x)}</td><td>${{ win: 'Won', loss: 'Lost', draw: 'Draw' }[x.result]}${x.daily ? ' 📅' : ''}</td><td>${x.score}</td><td>${when(x.date)}</td></tr>`).join('') || '<tr><td colspan=4>No matches yet.</td></tr>'}</table></div>
+  <div class="row"><button class="alt" data-a="w">🏆 Winners</button><button data-a="h">Home</button></div>`, { w: () => winners(), h: save.name ? home : splash });
+}
+
 async function profile() {
   show(`<p>Loading…</p>`); const v = view;
-  let p = save, hist = save.history;
-  try { const d = await call('/api/me'); p = { wins: d.profile.wins, best: d.profile.best_score, matches: d.profile.matches }; hist = d.history; } catch {}
+  let p = save, hist = save.history, title = '';
+  try { const d = await call('/api/me'); p = { wins: d.profile.wins, best: d.profile.best_score, matches: d.profile.matches }; hist = d.history; title = d.title; } catch {}
   if (v !== view) return;
-  show(`${casper('happy', 80)}<h2>${H[save.house][3]} ${esc(save.name)}</h2><div class="card">Wins ${p.wins} • Best ${p.best} • Matches ${p.matches}</div>
+  show(`${casper('happy', 80)}<h2>${H[save.house][3]} ${title ? `<em class="title">${title}</em> ` : ''}${esc(save.name)}</h2><div class="card">Wins ${p.wins} • Best ${p.best} • Matches ${p.matches}</div>
   <h3>Board skins</h3><div class="row">${SKINS.map(([k, n, w]) => `<button class="${save.skin === k ? '' : 'alt'}" data-a="s" data-v="${k}" ${p.wins < w ? 'disabled style="opacity:.5"' : ''}>${n}${p.wins < w ? ` 🔒 ${w} win${w > 1 ? 's' : ''}` : ''}</button>`).join('')}</div>
-  <div class="card"><table><tr><th>Date</th><th>Result</th><th>Captured</th><th>Magic</th></tr>${hist.map(x => `<tr><td>${x.date.slice(0, 10)}</td><td>${x.result} vs ${esc(x.opponent)}</td><td>${x.captured}</td><td>${x.magic_hits}</td></tr>`).join('') || '<tr><td colspan=4>No matches yet.</td></tr>'}</table></div>
-  <button data-a="h">Home</button>`, { s: k => { save.skin = k; keep(); profile(); }, h: home });
+  <div class="card"><table><tr><th>Date</th><th>Result</th><th>Pts</th><th>Captured</th></tr>${hist.map(x => `<tr><td>${x.date.slice(0, 10)}</td><td>${x.result} vs ${esc(x.opponent)}</td><td>${x.score ?? ''}</td><td>${x.captured}</td></tr>`).join('') || '<tr><td colspan=4>No matches yet.</td></tr>'}</table></div>
+  <div class="row"><button class="alt" data-a="e">Edit name / Abang or Kakak</button><button data-a="h">Home</button></div>`, { s: k => { save.skin = k; keep(); profile(); }, e: nameEntry, h: home });
 }
 splash();

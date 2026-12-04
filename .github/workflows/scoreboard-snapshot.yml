@@ -1,0 +1,24 @@
+name: Scoreboard snapshot
+# Once a day, copy the shared winners board from the live game into data/winners.json
+# so the repo keeps a history of weekly, monthly and all-time winners.
+on:
+  schedule:
+    - cron: "10 16 * * *"   # 00:10 SGT/MYT
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch winners
+        run: |
+          curl -fsS "https://congkak-horror.ridbuildvalue.workers.dev/api/winners?nophoto=1" -o data/winners.json
+          curl -fsS "https://congkak-horror.ridbuildvalue.workers.dev/api/leaderboard" -o data/leaderboard.json
+      - name: Commit if changed
+        run: |
+          git config user.name "scoreboard-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Scoreboard snapshot $(date -u +%F)" && git push

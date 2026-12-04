@@ -9,8 +9,8 @@ binding = "ASSETS"
 [triggers]
 crons = ["5 16 1 * *"]   # 00:05 on the 2nd, MYT/SGT
 
-# Shared leaderboard: run `npx wrangler d1 create congkak`, paste the id, uncomment.
-# [[d1_databases]]
-# binding = "DB"
-# database_name = "congkak"
-# database_id = "PASTE-ID-HERE"
+# Shared scoreboard for all players and devices
+[[d1_databases]]
+binding = "DB"
+database_name = "congkak"
+database_id = "38bf7e69-1583-4b3d-a074-9bde06ebb9d8"
