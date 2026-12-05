@@ -1,10 +1,20 @@
 # Mini-Congkak Horror
 
-*Our bloodz is the same!* — **v2.3.0 Snowy Story Edition**
+*Our bloodz is the same!* — **v3.1.0 Snowy Story Edition**
 
 A lightweight, spooky browser version of Congkak, the traditional Malay seed-sowing game. Developed by MohdRiduan. Inspired by multiple historical stories; a fictional creation. Apologies for any resemblance.
 
 **Play:** https://mini-congkak.listedin.org/ (also https://congkak-horror.ridbuildvalue.workers.dev/)
+
+
+## What's new in v3.1.0
+- **Compete** (the main game): 5 seeds per hole, seeds move anticlockwise, your rumah wears your House colours, and your House's legendary warrior rallies you before each match.
+- **Princess Aisha** now hides four magic holes per match: ×2, ×2, ×3 and a new **×5**.
+- **Ghost bonus**: a capture made while 8+ seeds behind earns 3 extra seeds (for both players). Scoring is unchanged: rumah seeds + 20 for a win, best game per name.
+- **Learn to play**: an interactive 30-second practice round (5 holes, 3 seeds) with a coach.
+- **Game feel**: seeds hop hole to hole with a wooden tic-tok, the store flashes on extra turns, the board shakes on captures, captured seeds fly home as glowing spirits, whispers on big moves, and a move preview (tap once to preview, again to sow).
+- **Progression**: wins, streaks, a daily quest, Casper gets stronger at 3 and 10 wins, and boards unlock at 3, 5 (Winter Edition), 7, 10, 15 and 25 wins.
+- **Story**: new mission to rescue Puteri Aisha from a frozen windmill in the Netherlands, read by a lady storyteller over a soft Malay gamelan loop.
 
 ## The story
 

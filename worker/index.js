@@ -110,7 +110,7 @@ async function api(req, env, path) {
 
   if (path === '/api/match/start' && req.method === 'POST') {
     const daily = !!body.daily, id = crypto.randomUUID();
-    const seed = daily ? 'daily-' + new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10) : crypto.randomUUID();
+    const seed = daily ? 'daily-' + new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10) : `L${[0, 1, 2].includes(body.level) ? body.level : 1}-${crypto.randomUUID()}`;
     await db.prepare('INSERT INTO matches (id, player_id, house, season, seed, daily, started_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .bind(id, me.id, me.house, seasonOf(), seed, +daily, now).run();
     return json({ id, seed, daily });

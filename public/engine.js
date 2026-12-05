@@ -1,6 +1,6 @@
 // Shared rules: used by the browser AND by the server to replay matches.
-export const HOLES = 5, SEEDS = 7, STORE = [5, 11];
-export const VERSION = '2.3.0';
+export const HOLES = 5, SEEDS = 5, STORE = [5, 11];
+export const VERSION = '3.1.0';
 // Seasons are calendar months and weeks start on Monday, both in SGT/MYT.
 const sgt = d => new Date(d.getTime() + 8 * 36e5);
 export const seasonOf = (d = new Date()) => sgt(d).toISOString().slice(0, 7);
@@ -19,20 +19,26 @@ export function newGame(seed, daily = false) {
   const r = rng(seed);
   let row = Array(HOLES).fill(SEEDS);
   if (daily) { row = Array(HOLES).fill(1); for (let n = 0; n < HOLES * (SEEDS - 1); n++) row[Math.floor(r() * HOLES)]++; }
-  // Princess Aisha hides three bonus holes: one on each side plus one anywhere else.
-  // Two are doublers (x2) and one is a tripler (x3), in a random order.
+  // Princess Aisha hides four bonus holes: one on each side plus two anywhere else.
+  // Two are doublers (x2), one a tripler (x3) and one a quintupler (x5), in a random order.
   const magic = [Math.floor(r() * HOLES), 6 + Math.floor(r() * HOLES)];
-  const rest = [...pits(0), ...pits(1)].filter(i => !magic.includes(i));
-  magic.push(rest[Math.floor(r() * rest.length)]);
-  const mult = [2, 2, 2]; mult[Math.floor(r() * 3)] = 3;
+  for (let k = 0; k < 2; k++) { const rest = [...pits(0), ...pits(1)].filter(i => !magic.includes(i)); magic.push(rest[Math.floor(r() * rest.length)]); }
+  const mult = [2, 2, 3, 5];
+  for (let k = mult.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [mult[k], mult[j]] = [mult[j], mult[k]]; }
   return { board: [...row, 0, ...row, 0], magic, mult, found: magic.map(() => false), turn: 0, over: false, captured: [0, 0], hits: [0, 0], turns: 0 };
 }
+// Learn to play: 5 holes with 3 seeds each and no magic holes.
+export const practiceGame = () => ({ board: [3,3,3,3,3,0,3,3,3,3,3,0], magic: [], mult: [], found: [], turn: 0, over: false, captured: [0, 0], hits: [0, 0], turns: 0, practice: true });
+// How strong Casper plays is part of the match seed ("L0-…" easy, "L1-…" normal, "L2-…" strong), so the server replays the same opponent.
+export const levelOf = seed => { const m = /^L([0-2])-/.exec(String(seed)); return m ? +m[1] : 1; };
+export const GHOST_GAP = 8, GHOST = 3;
 
 export const legal = s => s.over ? [] : pits(s.turn).filter(i => s.board[i] > 0);
 
 export function move(state, from) {
   if (!legal(state).includes(from)) throw new Error('illegal move');
-  const s = structuredClone(state), b = s.board, me = s.turn, ev = { path: [], capture: 0, bonus: 0, magic: null, mult: 1, again: false };
+  const s = structuredClone(state), b = s.board, me = s.turn, ev = { path: [], capture: 0, bonus: 0, ghost: 0, magic: null, mult: 1, again: false };
+  const behind = b[STORE[1 - me]] - b[STORE[me]];
   let n = b[from], i = from; b[from] = 0;
   while (n) { i = (i + 1) % 12; if (i === STORE[1 - me]) continue; b[i]++; n--; ev.path.push(i); }
   const wasEmpty = b[i] === 1, m = s.magic.indexOf(i);
@@ -45,7 +51,9 @@ export function move(state, from) {
     } else if (m >= 0 && !wasEmpty) { ev.capture = b[i]; b[i] = 0; }
     // A doubler adds the capture again (up to 6); a tripler adds it twice (up to 12).
     if (m >= 0) ev.bonus = (wasEmpty ? x : 0) + (ev.capture && (!wasEmpty || side(i) === me) ? Math.min(ev.capture, 6) * (x - 1) : 0);
-    b[STORE[me]] += ev.capture + ev.bonus; s.captured[me] += ev.capture;
+    // Ghost bonus: a capture made while far behind summons 3 extra spirit seeds.
+    if (ev.capture && behind >= GHOST_GAP) ev.ghost = GHOST;
+    b[STORE[me]] += ev.capture + ev.bonus + ev.ghost; s.captured[me] += ev.capture;
   }
   s.turns++;
   if (!ev.again) s.turn = 1 - me;
@@ -57,23 +65,31 @@ export function move(state, from) {
 }
 
 // Deterministic opponent. It cannot see a magic hole nobody has landed on.
-export function aiMove(s) {
+// Level 0 is playful, 1 is the classic Spirit, 2 also looks at your best reply.
+const gain = (s, i, me) => { const { state, ev } = move(s, i); return { state, v: (state.board[STORE[me]] - s.board[STORE[me]]) * 3 + (ev.again ? 5 : 0) }; };
+export function aiMove(s, level = 1) {
   const me = s.turn, view = { ...s, magic: s.magic.map((m, k) => (s.found[k] ? m : -1)) };
   let best = null, top = -Infinity;
   for (const i of legal(s)) {
-    const { state, ev } = move(view, i);
-    const v = (state.board[STORE[me]] - s.board[STORE[me]]) * 3 + (ev.again ? 5 : 0) + rng(s.board.join() + i)() * 4;
+    const { state, v: base } = gain(view, i, me), noise = rng(s.board.join() + i)() * (level === 0 ? 14 : 4);
+    let v = base + noise;
+    if (level === 2 && !state.over && state.turn !== me) v -= Math.max(0, ...legal(state).map(j => gain(state, j, 1 - me).v)) * .7;
     if (v > top) { top = v; best = i; }
   }
   return best;
 }
 
-export function runAI(s) { while (!s.over && s.turn === 1) s = move(s, aiMove(s)).state; return s; }
+export function runAI(s, level = 1) { while (!s.over && s.turn === 1) s = move(s, aiMove(s, level)).state; return s; }
 export function replay(seed, daily, moves) {
-  let s = newGame(seed, daily);
-  for (const m of moves) { if (s.turn !== 0) throw new Error('out of turn'); s = runAI(move(s, m).state); }
+  let s = newGame(seed, daily); const level = daily ? 1 : levelOf(seed);
+  for (const m of moves) { if (s.turn !== 0) throw new Error('out of turn'); s = runAI(move(s, m).state, level); }
   if (!s.over) throw new Error('match not finished');
   return s;
+}
+// What a move would do, judged only from what the player can see (unfound magic stays hidden).
+export function preview(s, i) {
+  const view = { ...s, magic: s.magic.map((m, k) => (s.found[k] ? m : -1)) }, { ev } = move(view, i);
+  return { land: ev.path.at(-1), again: ev.again, capture: ev.capture, magic: ev.magic !== null, ghost: ev.ghost };
 }
 export const points = s => s.board[5] + (s.board[5] > s.board[11] ? 20 : 0);
 

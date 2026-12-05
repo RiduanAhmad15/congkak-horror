@@ -26,7 +26,7 @@ export const AISHA_STORY = [
   '<b>House Lekiu</b> loved the puzzles. They spotted secret symbols on the cave walls and worked out that the moonstone belonged in a small, star-shaped hollow.',
   'Together, the Houses helped Aisha return the moonstone to its ancient place. The mountain glowed like a lantern, and the map revealed a new island no one had seen before. Aisha grinned. “Good thing I packed extra snacks,” she said.',
   'From then on, every new expedition had one rule: Tuah brings courage, Jebat brings daring, Lekir brings friendship, and Lekiu brings cleverness—but the best discoveries belong to everyone.',
-  '<b>On the board:</b> in every match, Princess Aisha secretly casts her silver compass over three holes: <b>two doublers (×2)</b> and <b>one tripler (×3)</b>. Land on one and she appears to cast her magic!'
+  '<b>On the board:</b> in every Compete match, Princess Aisha secretly casts her silver compass over four holes: <b>two doublers (×2)</b>, <b>one tripler (×3)</b> and her mighty <b>×5</b>. Land on one and she appears to cast her magic!'
 ];
 
 export const HISTORY = [
@@ -41,13 +41,32 @@ export const HISTORY = [
 export const HISTORY_SOURCE = ['Wikipedia – Southeast Asian mancala', 'https://en.wikipedia.org/wiki/Southeast_Asian_mancala'];
 
 export const HOW_TO = [
-  ['🎯 Goal', 'Get more seeds in <b>your rumah</b> (the big store at the top of your column) than Casper Kuda, the Council Spirit.'],
-  ['🕳️ The board', 'This is <b>mini</b>-congkak: <b>5 small holes</b> each side and <b>7 seeds</b> in every hole. Your holes are on the left; Casper’s are on the right.'],
-  ['👆 Your turn', 'Tap a glowing hole. Its seeds are sown one by one around the board, skipping Casper’s rumah.'],
+  ['🎯 Goal', 'Get more seeds in <b>your rumah</b> (the big store at the top, wearing your House colours) than Casper Kuda, the Council Spirit.'],
+  ['🕳️ The board', 'This is <b>mini</b>-congkak: <b>5 small holes</b> each side and <b>5 seeds</b> in every hole. Your holes are on the right; Casper’s are on the left.'],
+  ['👆 Your turn', 'Tap a hole with seeds. Seeds move <b>anticlockwise</b>, one by one, up your side, into your rumah and down Casper’s side. Casper’s rumah is skipped.'],
+  ['👁️ Preview', 'With Move preview on, the first tap shows where your last seed will land and whether it gives an extra turn or a capture. Tap again (or press Sow) to play it. Turn it off in ⚙️ Settings.'],
   ['🏠 Rumah bonus', 'If your last seed lands in your own rumah, you <b>play again</b>.'],
-  ['⚔️ Capture', 'If your last seed lands in an <b>empty hole on your side</b>, you capture it plus all the seeds in Casper’s hole opposite.'],
-  ['👑 Princess Aisha’s magic', 'Aisha hides <b>two doublers (×2) and one tripler (×3)</b> in every match. Land your last seed on one and she casts her compass: you win bonus seeds, and a full hole there is scooped into your rumah too. Once found, the hole glows so everyone can see it.'],
+  ['⚔️ Capture', 'If your last seed lands in an <b>empty hole on your side</b>, you capture it plus all the seeds in Casper’s hole opposite. Captured seeds fly home as glowing spirits.'],
+  ['👑 Princess Aisha’s magic', 'Aisha hides <b>two ×2, one ×3 and one ×5</b> in every Compete match. Land your last seed on one and she casts her compass: you win bonus seeds, and a full hole there is scooped into your rumah too. Once found, the hole glows so everyone can see it.'],
+  ['👻 Ghost bonus', 'Falling behind? A capture made while you are <b>8 or more seeds behind</b> summons <b>3 extra spirit seeds</b>. Casper gets it too, so never relax!'],
   ['🏁 Game over', 'When one side has no seeds left, everyone banks what is still on their side. Most seeds in the rumah wins! Beat Casper and he runs away. Lose and he’ll say “Boooo!”'],
   ['🏆 Top score', 'Each game scores the seeds in your rumah, plus 20 if you win. The leaderboard keeps only your <b>best single game</b> for each name, not a total: beat your own top score and it updates. Your House’s total adds up every member’s top score.'],
-  ['🔊 Sound', 'Tap the speaker icon at the top right of the start screen to turn sound on or off. On iPhone, tap once anywhere to wake the sound.']
+  ['🎨 Themes, quests and Casper’s strength', 'Unlock new boards at 3, 5, 7, 10, 15 and 25 wins. A new quest appears every day. Casper starts playful, gets cleverer at 3 wins and fierce at 10.'],
+  ['🔊 Sound', 'Tap the speaker icon at the top right to turn sound on or off, or open ⚙️ Settings for the story voice and music. On iPhone, tap once anywhere to wake the sound.']
+];
+
+// Each House's legendary warrior speaks before a Compete match (under 20 words).
+export const WARRIORS = {
+  tuah: ['Hang Tuah', 'Takkan Melayu hilang di dunia! Sow with honour and bring glory home to Tuah.'],
+  jebat: ['Hang Jebat', 'Fear nothing and fight fair. Let every seed roar for House Jebat!'],
+  lekir: ['Hang Lekir', 'I stood by my brothers; now stand by yours. Win this together for Lekir!'],
+  lekiu: ['Hang Lekiu', 'Think three moves ahead, strike once. Outwit the Spirit for House Lekiu!']
+};
+
+// Scrolling pantun on the start screen.
+export const POEM = [
+  ['Papan kayu berhias indah,', 'A wooden board, beautifully made,'],
+  ['Biji berjalan masuk rumah;', 'Seeds travel home, one by one;'],
+  ['Bijak menyusun langkah sendiri,', 'Plan each move with a steady hand,'],
+  ['Menang congkak, gembira bersama.', 'Win at congkak, together we’re one.']
 ];
