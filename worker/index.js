@@ -1,4 +1,4 @@
-import { replay, points, checkName, seasonOf, weekOf, VERSION } from '../public/engine.js';
+import { replay, points, checkName, seasonOf, weekOf, VERSION, RULES } from '../public/engine.js';
 const HOUSES = ['tuah', 'jebat', 'lekir', 'lekiu'];
 const GENDERS = ['m', 'f'];
 const PHOTO = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/;
@@ -110,10 +110,12 @@ async function api(req, env, path) {
 
   if (path === '/api/match/start' && req.method === 'POST') {
     const daily = !!body.daily, id = crypto.randomUUID();
-    const seed = daily ? 'daily-' + new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10) : `L${[0, 1, 2].includes(body.level) ? body.level : 1}-${crypto.randomUUID()}`;
+    // A board theme only applies once the player has enough verified wins for it.
+    const theme = RULES[body.theme] && (me.wins || 0) >= RULES[body.theme].wins ? body.theme : 'wood';
+    const seed = daily ? 'daily-' + new Date(Date.now() + 8 * 36e5).toISOString().slice(0, 10) : `L${[0, 1, 2].includes(body.level) ? body.level : 1}-T${theme}-${crypto.randomUUID()}`;
     await db.prepare('INSERT INTO matches (id, player_id, house, season, seed, daily, started_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
       .bind(id, me.id, me.house, seasonOf(), seed, +daily, now).run();
-    return json({ id, seed, daily });
+    return json({ id, seed, daily, theme: daily ? 'wood' : theme });
   }
 
   if (path === '/api/match/finish' && req.method === 'POST') {

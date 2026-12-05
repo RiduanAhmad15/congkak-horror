@@ -1,6 +1,6 @@
 // Shared rules: used by the browser AND by the server to replay matches.
 export const HOLES = 5, SEEDS = 5, STORE = [5, 11];
-export const VERSION = '3.1.0';
+export const VERSION = '3.2.1';
 // Seasons are calendar months and weeks start on Monday, both in SGT/MYT.
 const sgt = d => new Date(d.getTime() + 8 * 36e5);
 export const seasonOf = (d = new Date()) => sgt(d).toISOString().slice(0, 7);
@@ -15,17 +15,27 @@ export function rng(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+// Board themes change the rules a little. Each unlocks at a number of verified wins.
+// extra: seeds added to every hole; mult: Aisha's magic multipliers; win: bonus points for winning.
+export const RULES = {
+  wood: { wins: 0 }, haunted: { wins: 3 }, winter: { wins: 5, extra: 1 }, batik: { wins: 7, win: 30 },
+  firefly: { wins: 10, mult: [2, 2, 3, 5, 2, 2] }, golden: { wins: 15, mult: [2, 2, 3, 7] },
+  keris: { wins: 25, extra: 1, mult: [2, 2, 3, 5, 7] }, blood: { wins: 35, extra: 1, mult: [2, 2, 3, 5, 8] },
+  windmill: { wins: 50, extra: 2, mult: [2, 2, 3, 5, 9] }
+};
+// The theme travels inside the match seed ("L1-Twinter-…") so the server replays the same rules. Daily boards use classic rules.
+export const themeOf = seed => { const m = /^L[0-2]-T([a-z]+)-/.exec(String(seed)); return m && RULES[m[1]] ? m[1] : 'wood'; };
 export function newGame(seed, daily = false) {
-  const r = rng(seed);
-  let row = Array(HOLES).fill(SEEDS);
+  const r = rng(seed), rule = daily ? RULES.wood : RULES[themeOf(seed)];
+  let row = Array(HOLES).fill(SEEDS + (rule.extra || 0));
   if (daily) { row = Array(HOLES).fill(1); for (let n = 0; n < HOLES * (SEEDS - 1); n++) row[Math.floor(r() * HOLES)]++; }
   // Princess Aisha hides four bonus holes: one on each side plus two anywhere else.
   // Two are doublers (x2), one a tripler (x3) and one a quintupler (x5), in a random order.
   const magic = [Math.floor(r() * HOLES), 6 + Math.floor(r() * HOLES)];
-  for (let k = 0; k < 2; k++) { const rest = [...pits(0), ...pits(1)].filter(i => !magic.includes(i)); magic.push(rest[Math.floor(r() * rest.length)]); }
-  const mult = [2, 2, 3, 5];
+  const mult = [...(rule.mult || [2, 2, 3, 5])];
+  for (let k = 0; k < mult.length - 2; k++) { const rest = [...pits(0), ...pits(1)].filter(i => !magic.includes(i)); magic.push(rest[Math.floor(r() * rest.length)]); }
   for (let k = mult.length - 1; k > 0; k--) { const j = Math.floor(r() * (k + 1)); [mult[k], mult[j]] = [mult[j], mult[k]]; }
-  return { board: [...row, 0, ...row, 0], magic, mult, found: magic.map(() => false), turn: 0, over: false, captured: [0, 0], hits: [0, 0], turns: 0 };
+  return { board: [...row, 0, ...row, 0], magic, mult, found: magic.map(() => false), turn: 0, over: false, captured: [0, 0], hits: [0, 0], turns: 0, winBonus: rule.win || 20 };
 }
 // Learn to play: 5 holes with 3 seeds each and no magic holes.
 export const practiceGame = () => ({ board: [3,3,3,3,3,0,3,3,3,3,3,0], magic: [], mult: [], found: [], turn: 0, over: false, captured: [0, 0], hits: [0, 0], turns: 0, practice: true });
@@ -91,7 +101,7 @@ export function preview(s, i) {
   const view = { ...s, magic: s.magic.map((m, k) => (s.found[k] ? m : -1)) }, { ev } = move(view, i);
   return { land: ev.path.at(-1), again: ev.again, capture: ev.capture, magic: ev.magic !== null, ghost: ev.ghost };
 }
-export const points = s => s.board[5] + (s.board[5] > s.board[11] ? 20 : 0);
+export const points = s => s.board[5] + (s.board[5] > s.board[11] ? (s.winBonus || 20) : 0);
 
 const BAD = ['fuck','shit','bitch','cunt','dick','pussy','nigg','faggot','rape','porn','babi','pukimak','puki','lancau','kimak','sial','bodoh','pantat'];
 export function checkName(raw) {

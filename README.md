@@ -1,11 +1,16 @@
 # Mini-Congkak Horror
 
-*Our bloodz is the same!* — **v3.1.0 Snowy Story Edition**
+*Our bloodz is the same!* — **v3.2.1 Snowy Story Edition**
 
 A lightweight, spooky browser version of Congkak, the traditional Malay seed-sowing game. Developed by MohdRiduan. Inspired by multiple historical stories; a fictional creation. Apologies for any resemblance.
 
 **Play:** https://mini-congkak.listedin.org/ (also https://congkak-horror.ridbuildvalue.workers.dev/)
 
+
+## What's new in v3.2.1
+- Boards now change the rules: Winter Edition +1 seed per hole; Batik +30 for a win; Fireflies (green fireflies) two extra ×2 holes; Golden Lace ×7 instead of ×5; High Council Keris +1 seed and an extra ×7; new **Blood Red** board (35 wins) +1 seed and an extra ×8; new **Windmill, Cow & Dutch Lady** board (50 wins) +2 seeds and an extra ×9. The server checks verified wins before applying a board's rules. Daily boards use classic rules.
+- Trophy cabinet shows a winners' stage: No. 1 in the centre, No. 2 and No. 3 at the sides, with their Houses.
+- Existing players, scores and titles are kept.
 
 ## What's new in v3.1.0
 - **Compete** (the main game): 5 seeds per hole, seeds move anticlockwise, your rumah wears your House colours, and your House's legendary warrior rallies you before each match.

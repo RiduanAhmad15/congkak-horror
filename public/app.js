@@ -7,8 +7,11 @@ import { startMusic, stopMusic, duck } from './music.js';
 const H = { tuah:['Tuah','#0f7c80','#ffe08a','🗡️','The Steadfast'], jebat:['Jebat','#a3213b','#fff','🔥','The Fearless'],
   lekir:['Lekir','#13704a','#ffd9a8','⚡','The Loyal Companion'], lekiu:['Lekiu','#5b3f99','#eef0ff','🌙','The Clever Adventurers'] };
 // Board themes unlock with wins. Each one also changes the seed style.
-const THEMES = [['wood', 'Carved Wood', 0, '🪵'], ['haunted', 'Haunted Board', 3, '👻'], ['winter', 'Winter Edition', 5, '❄️'], ['batik', 'Batik Patterns', 7, '🌺'],
-  ['firefly', 'Fireflies Board', 10, '✨'], ['golden', 'Golden Lace Wood', 15, '🏵️'], ['keris', 'High Council Keris', 25, '🗡️']];
+const THEMES = [['wood', 'Carved Wood', 0, '🪵', 'Classic rules'], ['haunted', 'Haunted Board', 3, '👻', 'Glowing ghost seeds'],
+  ['winter', 'Winter Edition', 5, '❄️', '+1 seed in every hole'], ['batik', 'Batik Patterns', 7, '🌺', 'Win bonus +30 (not +20)'],
+  ['firefly', 'Fireflies Board', 10, '✨', 'Green fireflies • 2 extra ×2 holes'], ['golden', 'Golden Lace Wood', 15, '🏵️', '×7 instead of ×5'],
+  ['keris', 'High Council Keris', 25, '🗡️', '+1 seed • extra ×7 hole'], ['blood', 'Blood Red Board', 35, '🩸', '+1 seed • extra ×8 hole'],
+  ['windmill', 'Windmill, Cow & Dutch Lady', 50, '🌷', '+2 seeds • extra ×9 hole']];
 const LEVELS = ['Playful', 'Clever', 'Fierce'];
 const RESCUE_WINS = 5;
 // One quest a day, checked at the end of every Compete match.
@@ -145,6 +148,12 @@ const toggleSound = redraw => { save.sound = !save.sound; keep(); if (save.sound
 // Animated hand tapping a hole and seeds hopping into the store.
 const demo = () => `<div class="demo" aria-hidden="true"><div class="dh"></div><div class="dh"></div><div class="dh"></div><div class="ds">rumah</div>
   <i class="dseed a"></i><i class="dseed b"></i><i class="dseed c"></i><span class="hand">👆</span></div>`;
+// Extra scenery around the board for some themes.
+const deco = () => save.theme === 'firefly' ? `<div class="flies" aria-hidden="true">${Array.from({ length: 14 }, (_, k) => `<i style="left:${(k * 37) % 100}%;top:${(k * 53) % 100}%;animation-delay:-${(k * .7) % 5}s;animation-duration:${4 + k % 4}s"></i>`).join('')}</div>`
+  : save.theme === 'windmill' ? `<svg class="dutch" viewBox="0 0 330 70" aria-hidden="true"><g transform="translate(40 66)"><path d="M-12 0l5-40h14l5 40z" fill="#c0392b" stroke="#1f3d7a" stroke-width="2"/><g class="dmill">${[0, 90, 180, 270].map(a => `<rect x="-3" y="-26" width="6" height="26" fill="#fff" stroke="#1f3d7a" transform="rotate(${a})"/>`).join('')}</g></g>
+    <g transform="translate(150 48)"><ellipse cx="0" cy="0" rx="26" ry="13" fill="#fff" stroke="#222" stroke-width="2"/><circle cx="-8" cy="-3" r="5" fill="#222"/><circle cx="10" cy="4" r="4" fill="#222"/><ellipse cx="30" cy="-4" rx="9" ry="7" fill="#fff" stroke="#222" stroke-width="2"/><ellipse cx="35" cy="-2" rx="4" ry="3" fill="#f7a8b8"/><path d="M-16 12v8M-6 12v8M8 12v8M18 12v8" stroke="#222" stroke-width="3"/></g>
+    <g transform="translate(270 66)"><path d="M-14 0l6-30h16l6 30z" fill="#1f5fbf"/><rect x="-10" y="-22" width="20" height="14" fill="#fff" opacity=".85"/><circle cy="-38" r="9" fill="#f6d1b3"/><path d="M-12-40q12-16 24 0l4 4h-32z" fill="#fff" stroke="#1f3d7a" stroke-width="1.5"/><circle cx="-3" cy="-37" r="1.4" fill="#222"/><circle cx="3" cy="-37" r="1.4" fill="#222"/><path d="M-3-33q3 2 6 0" stroke="#c0392b" fill="none"/></g>
+    ${[0, 1, 2, 3, 4].map(k => `<circle cx="${190 + k * 12}" cy="62" r="4" fill="${['#e64a6a', '#ff8c1a', '#f2c14e', '#e64a6a', '#ff8ab0'][k]}"/>`).join('')}</svg>` : '';
 const poem = () => { const lines = POEM.map(([m, e]) => `<p><i>${m}</i><br><small>${e}</small></p>`).join(''); return `<div class="poem" aria-label="Pantun: ${POEM.map(p => p[0]).join(' ')}"><div class="roll">${lines}${lines}</div></div>`; };
 
 function splash() {
@@ -230,8 +239,8 @@ function home() {
 function settings(from = back) {
   const tog = (k, label) => `<button class="toggle ${save[k] ? 'on' : ''}" data-a="tg" data-v="${k}" aria-pressed="${!!save[k]}"><span>${label}</span><b>${save[k] ? 'ON' : 'OFF'}</b></button>`;
   show(`<h1>⚙️ Settings</h1><div class="card toggles">${tog('sound', '🔊 Sound effects')}${tog('voice', '🗣️ Story voice')}${tog('music', '🎵 Story music')}${tog('preview', '👁️ Move preview (tap twice to sow)')}</div>
-  <h2>🎨 Board themes</h2><p class="muted">You have ${save.wins} win${save.wins === 1 ? '' : 's'}. Win Compete matches to unlock new boards and seed styles.</p>
-  <div class="themes">${THEMES.map(([k, n, w, ic]) => { const open = save.wins >= w; return `<button class="theme t-${k} ${save.theme === k ? 'on' : ''}" data-a="th" data-v="${k}" ${open ? '' : 'disabled'}><span class="sw"><i></i><i></i><i></i></span><b>${ic} ${n}</b><small>${open ? (save.theme === k ? '✔ In use' : 'Tap to use') : `🔒 ${w} wins`}</small></button>`; }).join('')}</div>
+  <h2>🎨 Board themes</h2><p class="muted">You have ${save.wins} win${save.wins === 1 ? '' : 's'}. Win Compete matches to unlock new boards. Some boards change the rules too (Daily boards always use classic rules).</p>
+  <div class="themes">${THEMES.map(([k, n, w, ic, perk]) => { const open = save.wins >= w; return `<button class="theme t-${k} ${save.theme === k ? 'on' : ''}" data-a="th" data-v="${k}" ${open ? '' : 'disabled'}><span class="sw"><i></i><i></i><i></i></span><b>${ic} ${n}</b><em class="perk">${perk}</em><small>${open ? (save.theme === k ? '✔ In use' : 'Tap to use') : `🔒 ${w} wins`}</small></button>`; }).join('')}</div>
   <div class="row">${save.name ? '<button class="alt" data-a="e">Edit name / Abang or Kakak</button><button class="alt" data-a="h">Change house</button>' : ''}<button data-a="b">Done</button></div>`,
   { tg: k => { save[k] = !save[k]; keep(); if (k === 'sound' && save.sound) chime(); if (!save.sound || !save.voice) hush(); settings(from); },
     th: k => { save.theme = k; keep(); applyTheme(); ding(); settings(from); }, e: nameEntry, h: houses, b: () => from() });
@@ -245,14 +254,15 @@ async function game({ daily = false, practice = false } = {}) {
     show(`${casper('thinking')}<p>Calling the council…</p>`); const v0 = view;
     if (!save.token) await register();
     const level = levelFor();
-    try { m = await call('/api/match/start', { daily, level }); } catch { m = { seed: daily ? 'daily-' + sgtDay() : `L${level}-${crypto.randomUUID()}`, local: true }; }
+    try { m = await call('/api/match/start', { daily, level, theme: save.theme }); } catch { m = { seed: daily ? 'daily-' + sgtDay() : `L${level}-T${save.theme}-${crypto.randomUUID()}`, local: true }; }
     if (v0 !== view) return;
   }
   let s = practice ? E.practiceGame() : E.newGame(m.seed, daily);
   const lv = practice ? 0 : daily ? 1 : E.levelOf(m.seed), hs = save.house ? H[save.house] : null;
+  const th = practice || daily ? 'wood' : E.themeOf(m.seed), perk = THEMES.find(t => t[0] === th);
   let busy = true, mood = 'happy', msg = '', tip = '', hot = -1, roll = [], disp = null, sel = -1, pv = null, flash = -1, allow = null, rec = -1, coach = 0, myMoves = 0;
   const moves = [], st = { caps: 0, agains: 0, ghosts: 0 };
-  show(`${practice ? '<h2>🎓 Learn to play</h2><p class="coach" id="coach" aria-live="polite"></p>' : ''}<div class="bwrap" id="bw"><div class="board" id="bd"></div></div>
+  show(`${practice ? '<h2>🎓 Learn to play</h2><p class="coach" id="coach" aria-live="polite"></p>' : ''}<div class="bwrap" id="bw">${deco()}<div class="board" id="bd"></div></div>
   ${m.local && !practice ? '<p class="warn">Offline: this match will be saved on this device only.</p>' : ''}
   <div class="row">${practice ? '<button class="alt" data-a="skip">Skip practice</button>' : '<button class="alt" data-a="q">Leave match</button>'}</div>`, { q: home, skip: learnDone });
   const mine = view, el = app.querySelector('#bd'), bw = app.querySelector('#bw'), gone = () => mine !== view;
@@ -328,7 +338,12 @@ async function game({ daily = false, practice = false } = {}) {
   }
   const rnd = () => [...E.pits(0), ...E.pits(1)].sort(() => Math.random() - .5).slice(0, 4);
   for (let k = 0; k < 16; k++) { roll = rnd(); draw(); tone(500 + k * 30, .08, 'square'); await wait(70 + k * 9); if (gone()) return; }
-  roll = []; msg = 'Princess Aisha hid two ×2, one ×3 and one ×5!'; draw(); await wait(1500); if (gone()) return;
+  const ms = [...s.mult].sort((a, b) => a - b), list = ms.map(x => '×' + x);
+  roll = []; msg = `Princess Aisha hid ${list.slice(0, -1).join(', ')} and ${list.at(-1)}!`; draw(); await wait(1600); if (gone()) return;
+  const plain = ['wood', 'haunted'];
+  if (!plain.includes(th)) { msg = `${perk[3]} ${perk[1]}: ${perk[4]}`; draw(); await wait(1700); if (gone()) return; }
+  else if (daily && !plain.includes(save.theme)) { msg = '📅 Daily board: classic rules for everyone.'; draw(); await wait(1500); if (gone()) return; }
+  else if (!daily && th !== save.theme && !plain.includes(save.theme)) { msg = 'Classic rules this match: the scoreboard has fewer verified wins than this board needs.'; draw(); await wait(2200); if (gone()) return; }
   if (hs) { // the House's legendary warrior rallies the player
     const w = WARRIORS[save.house], d = document.createElement('div'); d.className = 'warrior'; d.style.cssText = style(save.house);
     d.innerHTML = `<span class="crest">${hs[3]}</span><b>${w[0]}</b><p>“${w[1]}”</p>`; msg = ''; draw(); bw.append(d); say(w[1], 1); await wait(3200); d.remove(); if (gone()) return;
@@ -402,8 +417,12 @@ async function board(filter = '', banner = '', rematch = null) {
   <div class="row"><button data-a="w">🏆 Trophy cabinet</button><button class="alt" data-a="h">Home</button></div>`, { f: k => board(k), w: () => winners(), h: back, r: () => game({ daily: !!rematch }) });
 }
 
+// Winners' stage: No. 1 in the centre, No. 2 on the left, No. 3 on the right.
 function podium(list) {
-  return list.length ? `<ol class="podium">${list.map((p, i) => `<li class="${p.me ? 'mine' : ''}"><span>${['🥇', '🥈', '🥉'][i]}</span>${H[p.house][3]} ${honor(p)}<b>${p.points}</b></li>`).join('')}</ol>` : '<p class="muted">No winner yet.</p>';
+  if (!list.length) return '<p class="muted">No winner yet.</p>';
+  const step = (p, i) => p ? `<div class="step s${i + 1} ${p.me ? 'mine' : ''}" style="${style(p.house)}"><span class="medal">${['🥇', '🥈', '🥉'][i]}</span><b class="pname">${honor(p)}</b>
+    <small class="phouse">${H[p.house][3]} House ${H[p.house][0]}</small><div class="block"><span>${i + 1}</span><em>${p.points} pts</em></div></div>` : `<div class="step s${i + 1} empty"><div class="block"><span>${i + 1}</span></div></div>`;
+  return `<div class="stage">${step(list[1], 1)}${step(list[0], 0)}${step(list[2], 2)}</div>`;
 }
 function periodCard(label, p) {
   return `<div class="card"><h3>${label} — overall</h3>${podium(p.overall)}

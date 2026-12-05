@@ -20,3 +20,17 @@ test('ghost bonus when far behind', () => { const s = E.newGame('a'); s.magic = 
 test('no ghost when close', () => { const s = E.newGame('a'); s.magic = []; s.mult = []; s.found = []; s.board = [1,0,5,5,5,2,5,5,5,4,5,9]; assert.equal(E.move(s, 0).ev.ghost, 0); });
 test('levels replay', () => { for (const L of [0, 1, 2]) { const seed = `L${L}-abc`, r = E.rng('q' + L), moves = []; let s = E.newGame(seed); while (!s.over) { const l = E.legal(s); const m = l[Math.floor(r() * l.length)]; moves.push(m); s = E.runAI(E.move(s, m).state, L); } assert.deepEqual(E.replay(seed, false, moves).board, s.board); } assert.equal(E.levelOf('L2-x'), 2); assert.equal(E.levelOf('uuid'), 1); });
 test('practice and preview', () => { const s = E.practiceGame(); const p = E.preview(s, 2); assert(p.again); assert.equal(p.land, 5); const h = E.newGame('a'); const q = E.preview(h, 0); assert.equal(q.magic, false); });
+test('themes', () => {
+  const w = E.newGame('L1-Twinter-x'); assert.equal(w.board[0], 6); assert.equal(w.board[6], 6);
+  const f = E.newGame('L1-Tfirefly-x'); assert.deepEqual([...f.mult].sort(), [2,2,2,2,3,5]); assert.equal(new Set(f.magic).size, 6);
+  const g = E.newGame('L1-Tgolden-x'); assert.deepEqual([...g.mult].sort((a,b)=>a-b), [2,2,3,7]);
+  const k = E.newGame('L2-Tkeris-x'); assert.equal(k.board[0], 6); assert.deepEqual([...k.mult].sort((a,b)=>a-b), [2,2,3,5,7]);
+  const b = E.newGame('L1-Tblood-x'); assert.equal(b.board[3], 6); assert.deepEqual([...b.mult].sort((a,b)=>a-b), [2,2,3,5,8]);
+  const m = E.newGame('L1-Twindmill-x'); assert.equal(m.board[3], 7); assert.deepEqual([...m.mult].sort((a,b)=>a-b), [2,2,3,5,9]);
+  const bt = E.newGame('L1-Tbatik-x'); bt.board = [0,0,0,0,0,30,0,0,0,0,0,10]; assert.equal(E.points(bt), 60);
+  const wd = E.newGame('L1-x'); wd.board = [0,0,0,0,0,30,0,0,0,0,0,10]; assert.equal(E.points(wd), 50);
+  assert.equal(E.newGame('daily-2026-12-05', true).winBonus, 20); assert.equal(E.themeOf('L1-Tnope-x'), 'wood'); assert.equal(E.levelOf('L2-Twinter-x'), 2);
+  for (const th of Object.keys(E.RULES)) { const seed = `L1-T${th}-z`, r = E.rng(th), mv = []; let s = E.newGame(seed);
+    while (!s.over) { const l = E.legal(s), x = l[Math.floor(r() * l.length)]; mv.push(x); s = E.runAI(E.move(s, x).state, 1); }
+    assert.deepEqual(E.replay(seed, false, mv).board, s.board); }
+});

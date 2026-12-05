@@ -51,7 +51,7 @@ export const HOW_TO = [
   ['👻 Ghost bonus', 'Falling behind? A capture made while you are <b>8 or more seeds behind</b> summons <b>3 extra spirit seeds</b>. Casper gets it too, so never relax!'],
   ['🏁 Game over', 'When one side has no seeds left, everyone banks what is still on their side. Most seeds in the rumah wins! Beat Casper and he runs away. Lose and he’ll say “Boooo!”'],
   ['🏆 Top score', 'Each game scores the seeds in your rumah, plus 20 if you win. The leaderboard keeps only your <b>best single game</b> for each name, not a total: beat your own top score and it updates. Your House’s total adds up every member’s top score.'],
-  ['🎨 Themes, quests and Casper’s strength', 'Unlock new boards at 3, 5, 7, 10, 15 and 25 wins. A new quest appears every day. Casper starts playful, gets cleverer at 3 wins and fierce at 10.'],
+  ['🎨 Themes, quests and Casper’s strength', 'Unlock new boards at 3, 5, 7, 10, 15, 25, 35 and 50 wins. Some change the rules: Winter adds a seed per hole, Batik gives +30 for a win, Fireflies adds two more ×2 holes, Golden Lace turns ×5 into ×7, High Council Keris (+1 seed, ×7), Blood Red (+1 seed, ×8) and Windmill, Cow & Dutch Lady (+2 seeds, ×9). Daily boards always use classic rules. A new quest appears every day. Casper starts playful, gets cleverer at 3 wins and fierce at 10.'],
   ['🔊 Sound', 'Tap the speaker icon at the top right to turn sound on or off, or open ⚙️ Settings for the story voice and music. On iPhone, tap once anywhere to wake the sound.']
 ];
 

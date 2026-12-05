@@ -191,3 +191,27 @@ button.theme.on{outline:4px solid #fff;outline-offset:2px}button.theme:disabled{
 .sb-gate{animation:flicker 2s ease-in-out infinite alternate}
 .sb-sun{animation:holeglow 1.5s ease-in-out infinite alternate}
 @media(max-width:380px){.board{grid-template-rows:auto repeat(5,56px) auto}.pit{width:56px;height:56px}}
+
+/* v3.2 boards */
+.t-firefly{--seed:#9dff6a}
+.flies{position:absolute;inset:0;pointer-events:none;z-index:3}
+.flies i{position:absolute;width:6px;height:6px;border-radius:50%;background:#b6ff6a;box-shadow:0 0 10px 4px #6dff4acc;animation:firefly 5s ease-in-out infinite}
+@keyframes firefly{0%,100%{transform:translate(0,0);opacity:.2}25%{transform:translate(14px,-18px);opacity:1}50%{transform:translate(-10px,-30px);opacity:.4}75%{transform:translate(8px,-8px);opacity:1}}
+.t-blood{--wood:#8b0a1a;--woodd:#2a0006;--pit:#170003;--seed:#ff3b3b;--pattern:radial-gradient(ellipse 6px 14px at 20% 0,#ff3b3b55 60%,transparent 62%) 0 0/34px 40px,radial-gradient(circle at 50% 50%,#00000033,transparent 70%)}
+.t-blood .board{border-color:#ff6b6b;box-shadow:0 0 0 3px #3a0008,0 14px 0 #1a0004,0 0 40px #ff2b2b55}
+.t-blood .dots i{box-shadow:0 0 6px 1px #ff3b3b}
+.t-windmill{--wood:#eef4fd;--woodd:#7f9fd6;--pit:#1f3d7a;--seed:#ff8c1a;--pattern:linear-gradient(45deg,#1f3d7a18 25%,transparent 25% 75%,#1f3d7a18 75%) 0 0/22px 22px,radial-gradient(circle,#1f3d7a22 3px,transparent 4px) 11px 11px/22px 22px}
+.t-windmill .board{border-color:#1f3d7a}.t-windmill .pit.store small{color:#fff}
+.dutch{display:block;width:100%;max-width:330px;position:absolute;top:-58px;left:50%;transform:translateX(-50%);z-index:2;pointer-events:none}
+.t-windmill .bwrap{margin-top:52px}
+.dmill{animation:spin 6s linear infinite}
+.perk{font-style:normal;font-family:Nunito;font-size:.75rem;color:#fff3b0}
+.stage{display:grid;grid-template-columns:1fr 1.15fr 1fr;align-items:end;gap:6px;margin:6px 0 4px}
+.step{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
+.step .medal{font-size:1.8rem}.step.s1 .medal{font-size:2.4rem;animation:bob 2.6s ease-in-out infinite}
+.step .pname{font-size:.9rem;line-height:1.2;overflow-wrap:anywhere}.step.s1 .pname{font-size:1.05rem}
+.step .phouse{font-size:.72rem;opacity:.9}
+.step .block{width:100%;margin-top:4px;border-radius:12px 12px 4px 4px;background:linear-gradient(var(--c,#ffffff22),#07282f);border:2px solid var(--gold);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:6px}
+.step .block span{font:600 1.6rem Fredoka,sans-serif;color:var(--gold)}.step .block em{font-style:normal;font-weight:700;font-size:.85rem}
+.step.s1 .block{height:110px}.step.s2 .block{height:80px}.step.s3 .block{height:62px}
+.step.empty .block{opacity:.35}.step.mine .block{box-shadow:0 0 14px var(--gold)}

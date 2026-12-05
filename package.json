@@ -1,1 +1,1 @@
-{"name":"congkak-horror","version":"3.1.0","private":true,"type":"module","scripts":{"test":"node --test","dev":"npx wrangler dev","deploy":"npx wrangler deploy"}}
+{"name":"congkak-horror","version":"3.2.1","private":true,"type":"module","scripts":{"test":"node --test","dev":"npx wrangler dev","deploy":"npx wrangler deploy"}}
